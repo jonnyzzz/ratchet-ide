@@ -1,6 +1,7 @@
 Ratchet IDE has no AI inside. The terminal has code that finds and starts Claude Code, Codex and Junie, their logos, and a banner for
 JetBrains' Agent Workbench. The module that lists these agents isn't in intellij-community, so all of it was unused here.
 A command that the user types, such as "claude", still runs, as in any terminal. verify.py checks that nothing of this comes back.
+The tests of this code go too, since the build of the IDE compiles them.
 
 diff --git a/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml b/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml
 index 707f594862..a3bb5f8cac 100644
@@ -1282,3 +1283,1077 @@ index ff52330542..0000000000
 -  val command: List<String>,
 -  val mode: TerminalAgentMode,
 -)
+diff --git a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/LaunchJunieCliActionTest.kt b/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/LaunchJunieCliActionTest.kt
+deleted file mode 100644
+index 71fab7243d..0000000000
+--- a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/LaunchJunieCliActionTest.kt
++++ /dev/null
+@@ -1,107 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.tests.agent
+-
+-import com.intellij.openapi.actionSystem.ActionManager
+-import com.intellij.openapi.actionSystem.CommonDataKeys
+-import com.intellij.openapi.actionSystem.DataContext
+-import com.intellij.openapi.actionSystem.ex.ActionUtil
+-import com.intellij.openapi.wm.RegisterToolWindowTask
+-import com.intellij.openapi.wm.ToolWindowManager
+-import com.intellij.terminal.frontend.action.TerminalAgentsAvailabilityService
+-import com.intellij.terminal.frontend.toolwindow.TerminalToolWindowTabsManager
+-import com.intellij.testFramework.ExtensionTestUtil
+-import com.intellij.testFramework.TestActionEvent
+-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+-import org.assertj.core.api.Assertions.assertThat
+-import org.jetbrains.plugins.terminal.TerminalToolWindowFactory
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-import org.jetbrains.plugins.terminal.agent.TerminalAgentProvider
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAgentMode
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAvailableAgentDto
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-import org.junit.runners.JUnit4
+-
+-private const val ACTION_ID = "Terminal.AiAgents.LaunchJunieCli"
+-
+-@RunWith(JUnit4::class)
+-internal class LaunchJunieCliActionTest : BasePlatformTestCase() {
+-  override fun setUp() {
+-    super.setUp()
+-    // The Junie/Codex agent keys used below are stable IDs referenced by the hardcoded LaunchJunieCliAction;
+-    // the fake provider only needs to make those keys resolvable.
+-    ExtensionTestUtil.maskExtensions(
+-      TerminalAgentProvider.EP_NAME,
+-      listOf(
+-        FakeTerminalAgentProvider(
+-          TestTerminalAgent(agentKey = TerminalAgent.AgentKey("junie")),
+-          TestTerminalAgent(agentKey = TerminalAgent.AgentKey("codex")),
+-        ),
+-      ),
+-      testRootDisposable,
+-    )
+-    ToolWindowManager.getInstance(project).registerToolWindow(RegisterToolWindowTask(id = TerminalToolWindowFactory.TOOL_WINDOW_ID))
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action is resolvable by id`() {
+-    assertThat(ActionManager.getInstance().getAction(ACTION_ID)).isNotNull()
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action is enabled when Junie is available`() {
+-    setAvailableAgents(listOf(TerminalAvailableAgentDto(TerminalAgent.AgentKey("junie"), TerminalAgentMode.RUN)))
+-
+-    assertThat(isVisible()).isTrue()
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action is enabled when Junie is available in install-and-run mode`() {
+-    setAvailableAgents(listOf(TerminalAvailableAgentDto(TerminalAgent.AgentKey("junie"), TerminalAgentMode.INSTALL_AND_RUN)))
+-
+-    assertThat(isVisible()).isTrue()
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action is disabled when only another agent is available`() {
+-    setAvailableAgents(listOf(TerminalAvailableAgentDto(TerminalAgent.AgentKey("codex"), TerminalAgentMode.RUN)))
+-
+-    assertThat(isVisible()).isFalse()
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action is disabled when no agents are available`() {
+-    setAvailableAgents(emptyList())
+-
+-    assertThat(isVisible()).isFalse()
+-  }
+-
+-  @Test
+-  fun `launch Junie CLI action does not launch when Junie is unavailable despite an enabled presentation`() {
+-    // Simulate a TOCTOU between update() and actionPerformed(): the presentation is stale-enabled, but Junie
+-    // is no longer among the available agents. The action's defensive re-check must then skip the launch.
+-    setAvailableAgents(listOf(TerminalAvailableAgentDto(TerminalAgent.AgentKey("codex"), TerminalAgentMode.RUN)))
+-    val action = ActionManager.getInstance().getAction(ACTION_ID)
+-    val event = TestActionEvent.createTestEvent(projectDataContext())
+-    event.presentation.isEnabledAndVisible = true
+-
+-    ActionUtil.performAction(action, event)
+-
+-    assertThat(TerminalToolWindowTabsManager.getInstance(project).tabs).isEmpty()
+-  }
+-
+-  private fun isVisible(): Boolean {
+-    val action = ActionManager.getInstance().getAction(ACTION_ID)
+-    val event = TestActionEvent.createTestEvent(projectDataContext())
+-    ActionUtil.updateAction(action, event)
+-    return event.presentation.isEnabledAndVisible
+-  }
+-
+-  private fun projectDataContext(): DataContext = DataContext { dataId ->
+-    if (CommonDataKeys.PROJECT.`is`(dataId)) project else null
+-  }
+-
+-  private fun setAvailableAgents(availableAgents: List<TerminalAvailableAgentDto>) {
+-    TerminalAgentsAvailabilityService.getInstance(project).setCachedAvailableAgents(availableAgents)
+-  }
+-}
+diff --git a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentResolverTest.kt b/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentResolverTest.kt
+deleted file mode 100644
+index 94555f4dc1..0000000000
+--- a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentResolverTest.kt
++++ /dev/null
+@@ -1,509 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.tests.agent
+-
+-import com.intellij.platform.eel.EelApi
+-import com.intellij.platform.eel.EelDescriptor
+-import com.intellij.platform.eel.EelExecApi
+-import com.intellij.platform.eel.EelOsFamily
+-import com.intellij.platform.eel.EelResult
+-import com.intellij.platform.eel.EelUserInfo
+-import com.intellij.platform.eel.fs.EelFileInfo
+-import com.intellij.platform.eel.fs.EelFileSystemApi
+-import com.intellij.platform.eel.path.EelPath
+-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+-import kotlinx.coroutines.runBlocking
+-import org.assertj.core.api.Assertions.assertThat
+-import org.jetbrains.plugins.terminal.agent.findTerminalAgentBinaryPath
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-import org.junit.runners.JUnit4
+-import org.mockito.kotlin.any
+-import org.mockito.kotlin.eq
+-import org.mockito.kotlin.mock
+-import org.mockito.kotlin.whenever
+-
+-@RunWith(JUnit4::class)
+-internal class TerminalAgentResolverTest : BasePlatformTestCase() {
+-  @Test
+-  fun `binary found via PATH on posix`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Posix, "agent", listOf("/opt/bin/agent"))
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo("/opt/bin/agent")
+-    }
+-  }
+-
+-  @Test
+-  fun `first candidate is returned when multiple found`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Posix, "agent", listOf("/usr/local/bin/agent", "/opt/bin/agent"))
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo("/usr/local/bin/agent")
+-    }
+-  }
+-
+-  @Test
+-  fun `agent is unavailable when not found in PATH (Unix)`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Posix, "agent", emptyList())
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isNull()
+-      assertThat(agent.getInstallCommand(EelOsFamily.Posix)).isNull()
+-    }
+-  }
+-
+-  @Test
+-  fun `agent is unavailable when not found in PATH (Windows)`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Windows, "agent", emptyList())
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isNull()
+-    }
+-  }
+-
+-  @Test
+-  fun `windows prefers exe over cmd and ps1`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Windows, "agent", listOf(
+-        "C:\\bin\\agent.ps1",
+-        "C:\\bin\\agent.cmd",
+-        "C:\\bin\\agent.exe",
+-      ))
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).endsWith("agent.exe")
+-    }
+-  }
+-
+-  @Test
+-  fun `windows picks recognized extension over no extension`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(binaryName = "agent")
+-      val eelApi = mockEelApi(EelOsFamily.Windows, "agent", listOf(
+-        "C:\\bin\\agent",
+-        "C:\\bin\\agent.cmd",
+-      ))
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).endsWith("agent.cmd")
+-    }
+-  }
+-
+-  @Test
+-  fun `windows finds binary in home-relative known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val expectedPath = "$homePath\\AppData\\Roaming\\npm\\agent.exe"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(expectedPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `windows ignores binary found only outside the known-location candidates`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val localBinPath = "$homePath\\.local\\bin\\agent.cmd"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(localBinPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isNull()
+-    }
+-  }
+-
+-  @Test
+-  fun `windows checks known locations in order`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf(
+-          $$"$HOME\\AppData\\Roaming\\npm",
+-          $$"$HOME\\.local\\bin",
+-        ),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val firstKnownLocation = "$homePath\\AppData\\Roaming\\npm\\agent.cmd"
+-      val secondKnownLocation = "$homePath\\.local\\bin\\agent.exe"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(firstKnownLocation, secondKnownLocation),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(firstKnownLocation)
+-    }
+-  }
+-
+-  @Test
+-  fun `windows prefers binary found in PATH over known locations`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = listOf("C:\\bin\\agent.ps1"),
+-        homePath = homePath,
+-        existingFiles = setOf("$homePath\\AppData\\Roaming\\npm\\agent.exe"),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo("C:\\bin\\agent.ps1")
+-    }
+-  }
+-
+-  @Test
+-  fun `posix finds binary in home-relative known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        posixKnownLocationCandidates = listOf($$"$HOME/.local/bin"),
+-      )
+-      val homePath = "/home/Someone.Else"
+-      val expectedPath = "$homePath/.local/bin/agent"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Posix,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(expectedPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `posix finds binary in absolute known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        posixKnownLocationCandidates = listOf("/usr/local/bin"),
+-      )
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Posix,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        existingFiles = setOf("/usr/local/bin/agent"),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo("/usr/local/bin/agent")
+-    }
+-  }
+-
+-  @Test
+-  fun `posix prefers first known location when multiple match`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        posixKnownLocationCandidates = listOf($$"$HOME/.local/bin", "/usr/local/bin"),
+-      )
+-      val homePath = "/home/Someone.Else"
+-      val firstKnownLocation = "$homePath/.local/bin/agent"
+-      val secondKnownLocation = "/usr/local/bin/agent"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Posix,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(firstKnownLocation, secondKnownLocation),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(firstKnownLocation)
+-    }
+-  }
+-
+-  @Test
+-  fun `posix ignores binary found only outside the known-location candidates`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        posixKnownLocationCandidates = listOf($$"$HOME/.local/bin"),
+-      )
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Posix,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        existingFiles = setOf("/usr/local/bin/agent"),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isNull()
+-    }
+-  }
+-
+-  @Test
+-  fun `windows finds binary using a custom executable extension list`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\.local\\bin"),
+-        windowsExecutableExtensions = listOf("bat"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val expectedPath = "$homePath\\.local\\bin\\agent.bat"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(expectedPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `posix prefers binary found in PATH over known locations`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        posixKnownLocationCandidates = listOf($$"$HOME/.local/bin", "/usr/local/bin"),
+-      )
+-      val homePath = "/home/Someone.Else"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Posix,
+-        binaryName = "agent",
+-        pathResults = listOf("/opt/agent/agent"),
+-        homePath = homePath,
+-        existingFiles = setOf("$homePath/.local/bin/agent", "/usr/local/bin/agent"),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo("/opt/agent/agent")
+-    }
+-  }
+-
+-  @Test
+-  fun `windows matches binary name case-insensitively in known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val expectedPath = "$homePath\\AppData\\Roaming\\npm\\Agent.exe"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(expectedPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `windows matches extension case-insensitively in known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val expectedPath = "$homePath\\AppData\\Roaming\\npm\\agent.EXE"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(expectedPath),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `windows ignores unrelated files in known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val expectedPath = "$homePath\\AppData\\Roaming\\npm\\agent.cmd"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf(
+-          "$homePath\\AppData\\Roaming\\npm\\unrelated.exe",
+-          "$homePath\\AppData\\Roaming\\npm\\agentlike.exe",
+-          expectedPath,
+-        ),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isEqualTo(expectedPath)
+-    }
+-  }
+-
+-  @Test
+-  fun `windows ignores binary without extension in known location`() {
+-    runBlocking {
+-      val agent = TestTerminalAgent(
+-        binaryName = "agent",
+-        windowsKnownLocationCandidates = listOf($$"$HOME\\AppData\\Roaming\\npm"),
+-      )
+-      val homePath = "C:\\Users\\Someone.Else"
+-      val eelApi = mockEelApi(
+-        osFamily = EelOsFamily.Windows,
+-        binaryName = "agent",
+-        pathResults = emptyList(),
+-        homePath = homePath,
+-        existingFiles = setOf("$homePath\\AppData\\Roaming\\npm\\agent"),
+-      )
+-
+-      val binaryPath = findTerminalAgentBinaryPath(agent, eelApi)
+-
+-      assertThat(binaryPath).isNull()
+-    }
+-  }
+-
+-  private suspend fun mockEelApi(
+-    osFamily: EelOsFamily,
+-    binaryName: String,
+-    pathResults: List<String>,
+-    homePath: String = if (osFamily == EelOsFamily.Windows) "C:\\Users\\tester" else "/home/tester",
+-    existingFiles: Set<String> = emptySet(),
+-  ): EelApi {
+-    // The resolver calls `findExeFilesInPath(binaryName)` once per agent (no extension on Windows
+-    // either — extensions are filtered from the returned list afterwards), so we stub a single entry.
+-    return mockEelApi(osFamily, mapOf(binaryName to pathResults), homePath, existingFiles)
+-  }
+-
+-  private suspend fun mockEelApi(
+-    osFamily: EelOsFamily,
+-    pathResultsByBinaryName: Map<String, List<String>>,
+-    homePath: String,
+-    existingFiles: Set<String>,
+-  ): EelApi {
+-    val descriptor = mock<EelDescriptor>()
+-    whenever(descriptor.osFamily).thenReturn(osFamily)
+-
+-    val separator = if (osFamily == EelOsFamily.Windows) '\\' else '/'
+-
+-    val parsedResultsByBinaryName = pathResultsByBinaryName.mapValues { (_, pathResults) ->
+-      pathResults.map { EelPath.parse(it, descriptor) }
+-    }
+-    val homeEelPath = EelPath.parse(homePath, descriptor)
+-
+-    val regularFileType = mock<EelFileInfo.Type.Regular>()
+-    whenever(regularFileType.size).thenReturn(1L)
+-    val regularFileInfo = mock<EelFileInfo>()
+-    whenever(regularFileInfo.type).thenReturn(regularFileType)
+-    val regularFileResult = mock<EelResult.Ok<EelFileInfo>>()
+-    whenever(regularFileResult.value).thenReturn(regularFileInfo)
+-    val missingFileResult = mock<EelResult.Error<EelFileSystemApi.StatError>>()
+-
+-    val exec = mock<EelExecApi>()
+-    whenever(exec.descriptor).thenReturn(descriptor)
+-    whenever(exec.findExeFilesInPath(any())).thenReturn(emptyList())
+-    for ((candidateName, parsedResults) in parsedResultsByBinaryName) {
+-      whenever(exec.findExeFilesInPath(candidateName)).thenReturn(parsedResults)
+-    }
+-
+-    val userInfo = mock<EelUserInfo>()
+-    whenever(userInfo.home).thenReturn(homeEelPath)
+-
+-    // Pre-compute `listDirectoryWithAttrs` results per parent directory so the stub does a
+-    // thread-safe map lookup instead of constructing new mocks on each parallel invocation.
+-    val listingByParent: Map<String, List<Pair<String, EelFileInfo>>> = existingFiles
+-      .groupBy { it.substringBeforeLast(separator) }
+-      .mapValues { (_, fullPaths) ->
+-        fullPaths.map { fullPath -> fullPath.substringAfterLast(separator) to regularFileInfo }
+-      }
+-    val listResultByParent: Map<String, EelResult.Ok<Collection<Pair<String, EelFileInfo>>>> =
+-      listingByParent.mapValues { (_, children) ->
+-        val ok = mock<EelResult.Ok<Collection<Pair<String, EelFileInfo>>>>()
+-        whenever(ok.value).thenReturn(children)
+-        ok
+-      }
+-    val emptyListResult = mock<EelResult.Ok<Collection<Pair<String, EelFileInfo>>>>()
+-    whenever(emptyListResult.value).thenReturn(emptyList())
+-
+-    val fileSystem = mock<EelFileSystemApi>()
+-    whenever(fileSystem.user).thenReturn(userInfo)
+-    whenever(fileSystem.stat(any(), eq(EelFileSystemApi.SymlinkPolicy.RESOLVE_AND_FOLLOW))).thenAnswer { invocation ->
+-      val path = invocation.getArgument<EelPath>(0).toString()
+-      if (path in existingFiles) regularFileResult else missingFileResult
+-    }
+-    whenever(fileSystem.listDirectoryWithAttrs(any<EelFileSystemApi.ListDirectoryWithAttrsArgs>())).thenAnswer { invocation ->
+-      val args = invocation.getArgument<EelFileSystemApi.ListDirectoryWithAttrsArgs>(0)
+-      listResultByParent[args.path.toString()] ?: emptyListResult
+-    }
+-
+-    val eelApi = mock<EelApi>()
+-    whenever(eelApi.descriptor).thenReturn(descriptor)
+-    whenever(eelApi.exec).thenReturn(exec)
+-    whenever(eelApi.fs).thenReturn(fileSystem)
+-    return eelApi
+-  }
+-}
+diff --git a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentTest.kt b/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentTest.kt
+deleted file mode 100644
+index dc83094e4b..0000000000
+--- a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TerminalAgentTest.kt
++++ /dev/null
+@@ -1,65 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.tests.agent
+-
+-import com.intellij.testFramework.ExtensionTestUtil
+-import com.intellij.testFramework.fixtures.BasePlatformTestCase
+-import com.intellij.util.ui.EmptyIcon
+-import org.assertj.core.api.Assertions.assertThat
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-import org.jetbrains.plugins.terminal.agent.TerminalAgentProvider
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-import org.junit.runners.JUnit4
+-import javax.swing.Icon
+-
+-@RunWith(JUnit4::class)
+-internal class TerminalAgentTest : BasePlatformTestCase() {
+-  @Test
+-  fun `flatten providers preserves provider order and first duplicate wins`() {
+-    val alpha = MyTerminalAgent("alpha")
+-    val duplicateFromFirstProvider = MyTerminalAgent("duplicate")
+-    val beta = MyTerminalAgent("beta")
+-    val duplicateFromSecondProvider = MyTerminalAgent("duplicate")
+-    val gamma = MyTerminalAgent("gamma")
+-
+-    val flattened = TerminalAgent.flattenProviders(
+-      listOf(
+-        TestTerminalAgentProvider(alpha, duplicateFromFirstProvider),
+-        TestTerminalAgentProvider(beta, duplicateFromSecondProvider, gamma),
+-      )
+-    )
+-
+-    assertThat(flattened).containsExactly(alpha, duplicateFromFirstProvider, beta, gamma)
+-  }
+-
+-  @Test
+-  fun `find by key returns first matching terminal from extension point`() {
+-    val duplicateFromFirstProvider = MyTerminalAgent("duplicate")
+-    val alpha = MyTerminalAgent("alpha")
+-    val duplicateFromSecondProvider = MyTerminalAgent("duplicate")
+-    val beta = MyTerminalAgent("beta")
+-    val firstProvider = TestTerminalAgentProvider(duplicateFromFirstProvider, alpha)
+-    val secondProvider = TestTerminalAgentProvider(duplicateFromSecondProvider, beta)
+-
+-    ExtensionTestUtil.maskExtensions(TerminalAgentProvider.EP_NAME, listOf(firstProvider, secondProvider), testRootDisposable)
+-
+-    assertThat(TerminalAgent.getAllProviders()).containsExactly(firstProvider, secondProvider)
+-    assertThat(TerminalAgent.getAllTerminalAgents()).containsExactly(duplicateFromFirstProvider, alpha, beta)
+-    assertThat(TerminalAgent.findByKey(TerminalAgent.AgentKey("duplicate"))).isSameAs(duplicateFromFirstProvider)
+-  }
+-}
+-
+-private class TestTerminalAgentProvider(
+-  private vararg val agents: TerminalAgent,
+-) : TerminalAgentProvider {
+-  override fun getTerminalAgents(): List<TerminalAgent> = agents.toList()
+-}
+-
+-private class MyTerminalAgent(
+-  key: String,
+-) : TerminalAgent {
+-  override val agentKey = TerminalAgent.AgentKey(key)
+-  override val displayName: String = agentKey.key
+-  override val binaryName: String = agentKey.key
+-  override val icon: Icon = EmptyIcon.ICON_16
+-}
+diff --git a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TestTerminalAgent.kt b/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TestTerminalAgent.kt
+deleted file mode 100644
+index 96f7512248..0000000000
+--- a/plugins/terminal/tests/src/com/intellij/terminal/tests/agent/TestTerminalAgent.kt
++++ /dev/null
+@@ -1,23 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.tests.agent
+-
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-import org.jetbrains.plugins.terminal.agent.TerminalAgentProvider
+-import javax.swing.Icon
+-
+-internal data class TestTerminalAgent(
+-  override val binaryName: String = "agent",
+-  override val agentKey: TerminalAgent.AgentKey = TerminalAgent.AgentKey(binaryName),
+-  override val displayName: String = binaryName,
+-  override val installActionText: String? = null,
+-  override val secondaryText: String? = null,
+-  override val showsNewBadge: Boolean = false,
+-  override val posixKnownLocationCandidates: List<String> = emptyList(),
+-  override val windowsKnownLocationCandidates: List<String> = emptyList(),
+-  override val windowsExecutableExtensions: List<String> = listOf("exe", "bat", "cmd", "ps1"),
+-  override val icon: Icon? = null,
+-) : TerminalAgent
+-
+-internal class FakeTerminalAgentProvider(private vararg val agents: TerminalAgent) : TerminalAgentProvider {
+-  override fun getTerminalAgents(): List<TerminalAgent> = agents.toList()
+-}
+diff --git a/plugins/terminal/tests/src/com/intellij/terminal/tests/reworked/frontend/AgentWorkbenchTerminalPromotionNotifierTest.kt b/plugins/terminal/tests/src/com/intellij/terminal/tests/reworked/frontend/AgentWorkbenchTerminalPromotionNotifierTest.kt
+deleted file mode 100644
+index 9539694639..0000000000
+--- a/plugins/terminal/tests/src/com/intellij/terminal/tests/reworked/frontend/AgentWorkbenchTerminalPromotionNotifierTest.kt
++++ /dev/null
+@@ -1,340 +0,0 @@
+-package com.intellij.terminal.tests.reworked.frontend
+-
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionAcquireResult
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionActivationHandler
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionController
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionGate
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionPresentationLease
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionPresentationResult
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionPresentationTracker
+-import com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalProvider
+-import com.intellij.terminal.frontend.toolwindow.impl.createAgentWorkbenchPromotionBanner
+-import com.intellij.terminal.frontend.toolwindow.impl.matchAgentWorkbenchTerminalProvider
+-import com.intellij.terminal.frontend.toolwindow.impl.presentAgentWorkbenchTerminalPromotion
+-import com.intellij.testFramework.TestApplicationManager
+-import com.intellij.testFramework.runInEdtAndWait
+-import com.intellij.ui.EditorNotificationPanel
+-import com.intellij.ui.components.panels.ListLayout
+-import com.intellij.util.ui.UIUtil
+-import org.assertj.core.api.Assertions.assertThat
+-import org.jetbrains.plugins.terminal.TerminalBundle
+-import org.junit.Test
+-import javax.swing.JPanel
+-
+-internal class AgentWorkbenchTerminalPromotionNotifierTest {
+-  @Test
+-  fun `matches codex command`() {
+-    assertThat(matchAgentWorkbenchTerminalProvider("codex --help")).isEqualTo(AgentWorkbenchTerminalProvider.CODEX)
+-  }
+-
+-  @Test
+-  fun `matches claude path command`() {
+-    assertThat(matchAgentWorkbenchTerminalProvider("/usr/local/bin/claude --resume"))
+-      .isEqualTo(AgentWorkbenchTerminalProvider.CLAUDE)
+-  }
+-
+-  @Test
+-  fun `matches windows executable suffix`() {
+-    assertThat(matchAgentWorkbenchTerminalProvider("C:\\Tools\\Codex.exe resume thread-1"))
+-      .isEqualTo(AgentWorkbenchTerminalProvider.CODEX)
+-  }
+-
+-  @Test
+-  fun `skips leading environment assignments`() {
+-    assertThat(matchAgentWorkbenchTerminalProvider("FOO=1 BAR=2 claude --print"))
+-      .isEqualTo(AgentWorkbenchTerminalProvider.CLAUDE)
+-  }
+-
+-  @Test
+-  fun `ignores unrelated command`() {
+-    assertThat(matchAgentWorkbenchTerminalProvider("git status")).isNull()
+-  }
+-
+-  @Test
+-  fun `controller is available only when plugin is missing and not dismissed`() {
+-    val gate = TestPromotionGate()
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = gate,
+-      presentationTracker = TestPromotionTracker(),
+-      shouldCheckGate = { true },
+-    )
+-
+-    assertThat(controller.isPromotionAvailable()).isTrue()
+-    assertThat(gate.isDismissedCalls).isEqualTo(1)
+-  }
+-
+-  @Test
+-  fun `controller is unavailable when promotion was already dismissed`() {
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = TestPromotionGate(initiallyDismissed = true),
+-      presentationTracker = TestPromotionTracker(),
+-      shouldCheckGate = { true },
+-    )
+-
+-    assertThat(controller.isPromotionAvailable()).isFalse()
+-  }
+-
+-  @Test
+-  fun `controller is unavailable when registry disables promotion`() {
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = TestPromotionGate(),
+-      presentationTracker = TestPromotionTracker(),
+-      shouldCheckGate = { false },
+-    )
+-
+-    assertThat(controller.isPromotionAvailable()).isFalse()
+-  }
+-
+-  @Test
+-  fun `controller reacquires promotion after active banner is released`() {
+-    val tracker = TestPromotionTracker()
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = TestPromotionGate(),
+-      presentationTracker = tracker,
+-      shouldCheckGate = { true },
+-    )
+-
+-    val firstAttempt = controller.tryAcquirePromotion()
+-    val secondAttempt = controller.tryAcquirePromotion()
+-    val firstLease = (firstAttempt as AgentWorkbenchTerminalPromotionAcquireResult.Acquired).lease
+-    firstLease.release()
+-    val thirdAttempt = controller.tryAcquirePromotion()
+-
+-    assertThat(firstAttempt).isInstanceOf(AgentWorkbenchTerminalPromotionAcquireResult.Acquired::class.java)
+-    assertThat(secondAttempt).isSameAs(AgentWorkbenchTerminalPromotionAcquireResult.AlreadyPresented)
+-    assertThat(thirdAttempt).isInstanceOf(AgentWorkbenchTerminalPromotionAcquireResult.Acquired::class.java)
+-    assertThat(tracker.tryAcquireCalls).isEqualTo(3)
+-  }
+-
+-  @Test
+-  fun `controller permanently blocks promotion after dismissal`() {
+-    val gate = TestPromotionGate()
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = gate,
+-      presentationTracker = TestPromotionTracker(),
+-      shouldCheckGate = { true },
+-    )
+-
+-    controller.dismissPromotion()
+-
+-    assertThat(controller.isPromotionAvailable()).isFalse()
+-    assertThat(controller.tryAcquirePromotion()).isSameAs(AgentWorkbenchTerminalPromotionAcquireResult.Unavailable)
+-    assertThat(gate.markDismissedCalls).isEqualTo(1)
+-  }
+-
+-  @Test
+-  fun `controller does not touch gate when plugin is installed`() {
+-    val gate = TestPromotionGate()
+-    val tracker = TestPromotionTracker()
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = gate,
+-      presentationTracker = tracker,
+-      shouldCheckGate = { false },
+-    )
+-
+-    val acquired = controller.tryAcquirePromotion()
+-
+-    assertThat(controller.isPromotionAvailable()).isFalse()
+-    assertThat(acquired).isSameAs(AgentWorkbenchTerminalPromotionAcquireResult.Unavailable)
+-    assertThat(gate.isDismissedCalls).isZero()
+-    assertThat(tracker.tryAcquireCalls).isZero()
+-  }
+-
+-  @Test
+-  fun `controller does not touch gate when registry disables promotion`() {
+-    val gate = TestPromotionGate()
+-    val tracker = TestPromotionTracker()
+-    val controller = AgentWorkbenchTerminalPromotionController(
+-      gate = gate,
+-      presentationTracker = tracker,
+-      shouldCheckGate = { false },
+-    )
+-
+-    val acquired = controller.tryAcquirePromotion()
+-
+-    assertThat(controller.isPromotionAvailable()).isFalse()
+-    assertThat(acquired).isSameAs(AgentWorkbenchTerminalPromotionAcquireResult.Unavailable)
+-    assertThat(gate.isDismissedCalls).isZero()
+-    assertThat(tracker.tryAcquireCalls).isZero()
+-  }
+-
+-  @Test
+-  fun `presentation helper aborts when view is disposed before attach`() {
+-    var attachCalls = 0
+-    var shownCalls = 0
+-    var abortedCalls = 0
+-
+-    val result = presentAgentWorkbenchTerminalPromotion(
+-      isProjectDisposed = { false },
+-      isViewDisposed = { true },
+-      attachBanner = {
+-        attachCalls += 1
+-        true
+-      },
+-      onShown = { shownCalls += 1 },
+-      onAborted = { abortedCalls += 1 },
+-    )
+-
+-    assertThat(result).isEqualTo(AgentWorkbenchTerminalPromotionPresentationResult.ABORTED)
+-    assertThat(attachCalls).isZero()
+-    assertThat(shownCalls).isZero()
+-    assertThat(abortedCalls).isEqualTo(1)
+-  }
+-
+-  @Test
+-  fun `presentation helper reports shown after banner attachment`() {
+-    var attachCalls = 0
+-    var shownCalls = 0
+-    var abortedCalls = 0
+-
+-    val result = presentAgentWorkbenchTerminalPromotion(
+-      isProjectDisposed = { false },
+-      isViewDisposed = { false },
+-      attachBanner = {
+-        attachCalls += 1
+-        true
+-      },
+-      onShown = { shownCalls += 1 },
+-      onAborted = { abortedCalls += 1 },
+-    )
+-
+-    assertThat(result).isEqualTo(AgentWorkbenchTerminalPromotionPresentationResult.SHOWN)
+-    assertThat(attachCalls).isEqualTo(1)
+-    assertThat(shownCalls).isEqualTo(1)
+-    assertThat(abortedCalls).isZero()
+-  }
+-
+-  @Test
+-  fun `activation handler skips disposed project`() {
+-    var activationAttempts = 0
+-    var successCallbacks = 0
+-
+-    AgentWorkbenchTerminalPromotionActivationHandler(
+-      isProjectDisposed = { true },
+-      activateToolWindow = {
+-        activationAttempts += 1
+-        true
+-      },
+-      onActivationSucceeded = { successCallbacks += 1 },
+-    ).activateAndLogSuccess()
+-
+-    assertThat(activationAttempts).isZero()
+-    assertThat(successCallbacks).isZero()
+-  }
+-
+-  @Test
+-  fun `activation handler logs success after activation`() {
+-    var successCallbacks = 0
+-
+-    AgentWorkbenchTerminalPromotionActivationHandler(
+-      isProjectDisposed = { false },
+-      activateToolWindow = { true },
+-      onActivationSucceeded = { successCallbacks += 1 },
+-    ).activateAndLogSuccess()
+-
+-    assertThat(successCallbacks).isEqualTo(1)
+-  }
+-
+-  @Test
+-  fun `activation handler skips success logging when tool window is unavailable`() {
+-    var successCallbacks = 0
+-
+-    AgentWorkbenchTerminalPromotionActivationHandler(
+-      isProjectDisposed = { false },
+-      activateToolWindow = { false },
+-      onActivationSucceeded = { successCallbacks += 1 },
+-    ).activateAndLogSuccess()
+-
+-    assertThat(successCallbacks).isZero()
+-  }
+-
+-  @Test
+-  fun `promotion banner height stays stable after returning to wide width`() {
+-    runInEdtAndWait {
+-      TestApplicationManager.getInstance()
+-      val bannerComponent = createAgentWorkbenchPromotionBanner(
+-        onInstallClicked = {},
+-        onClose = {},
+-      )
+-      val banner = checkNotNull(UIUtil.findComponentOfType(bannerComponent, EditorNotificationPanel::class.java)) {
+-        "Agent Workbench promotion banner is missing"
+-      }
+-      assertThat(banner.text).isEqualTo(TerminalBundle.message("agent.workbench.promotion.banner.text"))
+-      assertThat(banner.findLabelByName("Install")).isNotNull()
+-
+-      val host = JPanel(ListLayout.vertical(0)).apply {
+-        add(bannerComponent)
+-      }
+-
+-      layoutTopComponent(host, width = 320)
+-      val wideHeight = layoutTopComponent(host, width = 720)
+-
+-      host.revalidate()
+-      bannerComponent.revalidate()
+-
+-      val wideHeightAfterRelayout = layoutTopComponent(host, width = 720)
+-      val wideHeightAfterExtraRelayout = layoutTopComponent(host, width = 720)
+-
+-      assertThat(wideHeight).isPositive()
+-      assertThat(wideHeightAfterRelayout).isEqualTo(wideHeight)
+-      assertThat(wideHeightAfterExtraRelayout).isEqualTo(wideHeight)
+-    }
+-  }
+-
+-  @Test
+-  fun `frontend descriptor registers agent workbench listener`() {
+-    val descriptor = checkNotNull(javaClass.classLoader.getResource("intellij.terminal.frontend.xml")) {
+-      "Frontend terminal descriptor is missing"
+-    }.readText()
+-
+-    assertThat(descriptor)
+-      .contains("AgentWorkbenchTerminalPromotionNotifier")
+-      .contains("com.intellij.terminal.frontend.toolwindow.TerminalTabsManagerListener")
+-  }
+-
+-  private fun layoutTopComponent(host: JPanel, width: Int): Int {
+-    host.setSize(width, 10_000)
+-    host.doLayout()
+-    host.validate()
+-    val component = host.components.single()
+-    component.doLayout()
+-    return component.height
+-  }
+-
+-  private class TestPromotionGate(initiallyDismissed: Boolean = false) : AgentWorkbenchTerminalPromotionGate {
+-    var dismissed = initiallyDismissed
+-    var isDismissedCalls = 0
+-    var markDismissedCalls = 0
+-
+-    override fun isDismissed(): Boolean {
+-      isDismissedCalls += 1
+-      return dismissed
+-    }
+-
+-    override fun markDismissed() {
+-      markDismissedCalls += 1
+-      dismissed = true
+-    }
+-  }
+-
+-  private class TestPromotionTracker : AgentWorkbenchTerminalPromotionPresentationTracker {
+-    private var activeLease = false
+-    var tryAcquireCalls = 0
+-
+-    override fun tryAcquirePresentation(): AgentWorkbenchTerminalPromotionPresentationLease? {
+-      tryAcquireCalls += 1
+-      if (activeLease) {
+-        return null
+-      }
+-
+-      activeLease = true
+-      var released = false
+-      return AgentWorkbenchTerminalPromotionPresentationLease {
+-        if (!released) {
+-          released = true
+-          activeLease = false
+-        }
+-      }
+-    }
+-  }
+-}
