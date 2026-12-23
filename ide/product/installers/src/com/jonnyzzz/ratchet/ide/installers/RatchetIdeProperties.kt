@@ -28,13 +28,13 @@ class RatchetIdeProperties(private val home: Path) : ProductProperties() {
   /** The folder `rattle` in the platform's sources, where `ide/build.sh` puts `ide/product` and the built plugins. */
   private val product = home.resolve("rattle")
 
-  /** The same as our plugin's, such as 1.143. */
-  private val version = checkNotNull(System.getProperty("rattle.version")) { "Set -Drattle.version, or use ide/build.sh" }
+  /** The platform's build number and ours, such as 263.9005.84.200: see ide/next_version.py. */
+  private val version = checkNotNull(System.getProperty("ratchet.version")) { "Set -Dratchet.version, or use ide/build.sh" }
 
   init {
     platformPrefix = "Ratchet"
     applicationInfoModule = "ratchet.ide.customization"
-    appInfoXmlReplacements = mapOf("RATTLE_VERSION" to version)
+    appInfoXmlReplacements = mapOf("RATCHET_VERSION" to version)
     imagesDirectoryPath = product.resolve("images")
     useSplash = true
     // Without Chromium, which is in intellij.jcef.plugin

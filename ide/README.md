@@ -41,9 +41,9 @@ On macOS, add `-Dintellij.build.skip.build.steps=mac_dmg` if the disk image hang
 4. `build.sh dist` runs the platform's own build with our product: `RatchetIdeProperties.kt` has the plugins and names, and
    `RatchetPlugin.xml` the core. `licenses.py` and `spdx.py` add the license texts and correct the SPDX files.
 
-**The version** is that of the first plugin in `plugins.txt`, such as 1.143. **The build number** for plugins is the platform's, such as `263.9005.84`,
-so that compatibility works as in JetBrains' IDEs. As in Android Studio, the full number has our version at the end:
-`RCH-263.9005.84.1.143`.
+**The version**, such as 263.9005.84.200, is the platform's build number as it is, with a number of ours at the end. Android Studio does the same: its `AI-262.10968.63.2623.17261753` is built
+from the platform's 262.10968.63. So everybody sees which platform it is, and compatibility with plugins works as in JetBrains' IDEs. Each release gets the next number by itself, and it goes on when the platform
+changes. Until 1.143, the version was that of the plugin Rattle and AnTT.
 
 **The pictures** in `images/generated` come from the SVG files there: `python3 ide/images/generate.py`, on macOS with Chrome.
 
@@ -65,7 +65,7 @@ Read the open points in [LEGAL.md](LEGAL.md#open-points-for-a-person) first. **T
 
 1. Run the workflow **Ratchet IDE** on `main` with **release** on. It puts the files of the plugins' newest releases, as they are, into the IDE for each system, starts each
    IDE, and makes a draft of a pre-release, `ide-v<version>`: the plugins, the downloads, their SPDX files, checksums, and the source archives that the
-   GPL and the LGPL ask for. The version is that of the first plugin, so release that one first. Only people who can write to the repository see a draft.
+   GPL and the LGPL ask for. Release new versions of the plugins first. Only people who can write to the repository see a draft.
 2. Try the downloads from the draft, and publish it. Published releases can't be changed.
 
 **Signing:** the downloads aren't signed by a known developer. The Mac app has an ad hoc signature, without which macOS would call it damaged. macOS still says that it can't check the app, and Windows

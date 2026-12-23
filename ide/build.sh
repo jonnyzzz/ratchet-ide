@@ -8,7 +8,7 @@
 #
 # RATCHET_IDE_WORK is the folder for the sources and the results, ide/.work by default. It needs about 60 GB.
 # RATCHET_PLUGINS is the folder with the released files of our plugins, plugins in the folder above by default. If it has none, plugins.py gets the newest ones.
-# The IDE has the version of the first plugin in plugins.txt.
+# RATCHET_VERSION is the version of the IDE, such as 263.9005.84.200: see next_version.py. By default it ends in 0.
 set -euo pipefail
 # Bazel's Android rules fail if these lead to an SDK without content, as on GitHub's computers after "Make room". We build nothing for Android
 unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT
@@ -20,12 +20,13 @@ bazel_plugin="$work/bazel-plugin"
 overlay="$platform/rattle"
 
 property() { sed -n "s/^$1=//p" "$ide/versions.properties"; }
-# The build number is the platform's, so that plugins see which platform it is. Our version comes after it, only in the
-# application info, as in Android Studio: RCH-263.9005.84.1.143. See RatchetIdeProperties
+# The version is the platform's build number as it is, with our number at the end, as in Android Studio: 263.9005.84.200.
+# The platform's build gets only its own number, so that plugins see which platform it is
 released="${RATCHET_PLUGINS:-$work/plugins}"
 compgen -G "$released/*.zip" > /dev/null || python3 "$ide/plugins.py" "$released"
-version="$(cd "$ide" && python3 -c 'import sys, plugins; print(plugins.version_in(sys.argv[1], plugins.plugins()[0]))' "$(cd "$released" && pwd)")"
-[[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "The version of the IDE has to be like 1.143, and not $version" >&2; exit 2; }
+platform_build="$(property platform.build)"
+version="${RATCHET_VERSION:-$platform_build.0}"
+[[ "${version%.*}" = "$platform_build" && "${version##*.}" =~ ^[0-9]+$ ]] || { echo "RATCHET_VERSION has to be like $platform_build.200, and not $version" >&2; exit 2; }
 
 # Gets one commit of a repository, without its history
 checkout() {
@@ -107,13 +108,13 @@ plugins() {
 }
 
 dist() {
-  local flags=("--jvm_flag=-Dbuild.number=$(property platform.build)" "--jvm_flag=-Drattle.version=$version" "--jvm_flag=-Dintellij.build.output.root=$work/out")
+  local flags=("--jvm_flag=-Dbuild.number=$(property platform.build)" "--jvm_flag=-Dratchet.version=$version" "--jvm_flag=-Dintellij.build.output.root=$work/out")
   for option in "$@"; do flags+=("--jvm_flag=$option"); done
   # The license texts come from the JARs that this step downloads
   (cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true again ./bazel.cmd build //rattle/installers:ratchet_ide)
   python3 "$ide/licenses.py" "$(cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true ./bazel.cmd info output_base)/external" "$overlay/legal"
   (cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true ./bazel.cmd run //rattle/installers:ratchet_ide -- "${flags[@]}")
-  python3 "$ide/spdx.py" "$work/out/artifacts" "$platform" "$released"
+  python3 "$ide/spdx.py" "$work/out/artifacts" "$platform" "$released" "$version"
   ls -l "$work/out/artifacts"
 }
 
@@ -124,5 +125,5 @@ case "$command" in
   plugins) plugins ;;
   dist) dist "$@" ;;
   all) sources; plugins; dist "$@" ;;
-  *) sed -n '2,11p' "$0"; exit 2 ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
 esac

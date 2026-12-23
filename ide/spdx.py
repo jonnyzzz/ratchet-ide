@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Corrects the SPDX files that the platform's build makes. It writes them for JetBrains' own products.
 
-    spdx.py <the folder with the downloads> <the folder of intellij-community> <the folder with our plugins' released files>
+    spdx.py <the folder with the downloads> <the folder of intellij-community> <the folder with our plugins' released files> <the IDE's version>
 
 - It says that each library of JetBrains is under JetBrains' user agreement. Those in OPEN are under Apache 2.0. Another one is an
   error: find out its license first.
@@ -63,7 +63,8 @@ MISSING = (
 )
 AGREEMENT = "LicenseRef-JetBrains-User-Agreement"
 
-folder, platform, released = map(pathlib.Path, sys.argv[1:])
+folder, platform, released = map(pathlib.Path, sys.argv[1:4])
+version_of_ide = sys.argv[4]
 here = pathlib.Path(__file__).parent
 pinned = (here / "versions.properties").read_text()
 sources = (here / "sources.txt").read_text()
@@ -89,7 +90,7 @@ for file in files:
     main = document["packages"][0]
     if main["name"] != archive: sys.exit(f"{file.name}: the first package is {main['name']}")
     main |= {"licenseDeclared": BUILDS["licenseId"], "licenseConcluded": "NOASSERTION",
-             "downloadLocation": f"https://github.com/jonnyzzz/ratchet-ide/releases/download/ide-v{VERSIONS[plugins()[0].id]}/{archive}"}
+             "downloadLocation": f"https://github.com/jonnyzzz/ratchet-ide/releases/download/ide-v{version_of_ide}/{archive}"}
     place = {}
     for item in document["files"] + document["packages"]:
         path = item.get("fileName", item.get("name", ""))

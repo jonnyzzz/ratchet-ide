@@ -1,5 +1,4 @@
 # Our own plugins in the IDE. Each is taken as it is from its newest release on GitHub: see plugins.py.
-# The first one gives the IDE its version.
 #
 #   the repository, and the plugin's folder | the plugin's ID | its name | its license | what it is for
 jonnyzzz/ij-rattle | com.jonnyzzz.rattle | Rattle and AnTT | Apache-2.0 | Rattle and AnTT

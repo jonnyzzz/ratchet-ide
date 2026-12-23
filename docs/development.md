@@ -135,7 +135,7 @@ the links to the payment links, and change section 4 of the terms.
 - **The IDE bundles the platform's LSP client and its settings**, so that users can connect `antt lsp` themselves. The plugin
   still has no LSP code. (2026-12-22)
 - **GitHub Releases is where the IDE's downloads are**, each with its sources next to it. (2026-12-22)
-- **The IDE has the version of the Rattle plugin, the first in `plugins.txt`, and the platform's build number**, as Android Studio does. (2026-12-22)
+- **The IDE's version is the platform's build number, untouched, with our number at the end,** as Android Studio does: 263.9005.84.200. Our number goes on with each release, so a new version of any plugin can lead to a new IDE. (2026-12-23)
 - **The IDE takes the newest release of each plugin from GitHub** and doesn't build them, so both are the same file. The plugins come out first, and the IDE after them. (2026-12-23)
 - **Learning Rattle in the IDE** is [an epic](https://github.com/jonnyzzz/ij-rattle/issues/5). Copy nothing from the course
   until its author allows it.

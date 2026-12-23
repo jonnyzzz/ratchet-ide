@@ -28,7 +28,7 @@ concurrency:
 jobs:
   # The files of the plugins' releases, as they are. So the IDE has what JetBrains Marketplace has
   version:
-    name: Get the released plugins
+    name: Choose the version, and get the released plugins
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -40,13 +40,10 @@ jobs:
       - run: python3 -m unittest discover -s ide/test -p '*_test.py'
       - shell: bash
         run: python3 ide/plugins.py plugins | tee -a "$GITHUB_STEP_SUMMARY"
-      # The IDE has the version of the first plugin in plugins.txt
       - id: version
+        shell: bash
         run: |
-          version=$(cd ide && python3 -c 'import plugins; print(plugins.version_in("../plugins", plugins.plugins()[0]))')
-          if [ "${{ inputs.release || false }}" = true ] && gh release view "ide-v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Ratchet IDE $version exists already. Release a new version of the first plugin first, or delete the draft"; exit 1
-          fi
+          version=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/ide-v" --jq '.[].ref' | python3 ide/next_version.py)
           echo "version=$version" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,6 +77,7 @@ jobs:
           - os: windows
     env:
       RATCHET_PLUGINS: ${{ github.workspace }}/plugins
+      RATCHET_VERSION: ${{ needs.version.outputs.version }}
       RATCHET_IDE_WORK: /mnt/ratchet-ide
     steps:
       - name: Make room
@@ -286,6 +284,8 @@ jobs:
             printf '\n## What is new in %s %s\n\n' "$name" "$version" >> notes.md
             gh api -H "Accept: application/vnd.github.raw" "repos/$repository/contents/RELEASE_NOTES.md?ref=v$version" | tail -n +2 | sed '/^## Good to know/,$d; s/^## /### /' >> notes.md
           done < <(repositories)
+          # A draft has no tag yet, so an older one has the same version
+          if gh release view "ide-v$VERSION" >/dev/null 2>&1; then echo "::error::There is a draft of $VERSION already. Publish or delete it first"; exit 1; fi
           gh release create "ide-v$VERSION" release/* --target "$GITHUB_SHA" --title "Ratchet IDE $VERSION (preview)" --notes-file notes.md \
             --draft --prerelease --latest=false
           echo "The draft is ready. Read ide/README.md before you publish it." >> "$GITHUB_STEP_SUMMARY"
