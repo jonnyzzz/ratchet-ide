@@ -3,7 +3,7 @@
 **An IntelliJ-based IDE with no AI inside.** Open source, experimental, by [jonnyzzz.com](https://jonnyzzz.com), and built from the source of [IntelliJ Community](https://github.com/JetBrains/intellij-community), for macOS, Windows and Linux.
 No assistant, no model, no agent, and nothing that asks you to install one. Unofficial: not affiliated with JetBrains or Anthropic.
 
-**Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143)**, as is and not signed
+**Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v263.9005.84.200)**, as is and not signed
 
 <a href="https://buy.stripe.com/7sYbJ21sDddO25n1AZaZi0b"><img align="right" src="docs/images/coffee.svg" alt="Treat me to a coffee" height="20"></a>[![Ratchet IDE](https://github.com/jonnyzzz/ratchet-ide/actions/workflows/ide.yml/badge.svg?branch=main)](https://github.com/jonnyzzz/ratchet-ide/actions/workflows/ide.yml)
 
@@ -15,7 +15,7 @@ No assistant, no model, no agent, and nothing that asks you to install one. Unof
 | Plugin | For | |
 |---|---|---|
 | [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle) | Rattle and its proof language AnTT | Included |
-| [Blood Language](https://github.com/jonnyzzz/ij-blood) | Blood | In the next preview |
+| [Blood Language](https://github.com/jonnyzzz/ij-blood) | Blood | Included |
 | [Bazel](https://github.com/JetBrains/hirschgarten), by JetBrains | Bazel projects | Included, built from its source |
 
 For daily work, install the [Rattle and AnTT plugin](https://plugins.jetbrains.com/plugin/37607-rattle-and-antt) in the IDE that you have.
