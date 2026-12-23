@@ -44,10 +44,15 @@ FORBIDDEN = {
                                      r"(@2x)?\.(png|svg|icns|ico)$",
     "a trained model": r"(\.(onnx|cbm|gguf|safetensors|tflite)|(^|/)model\.bin)$",
     "a font": r"\.(ttf|otf|woff2?)$",
+    "the logo of an AI agent": r"(^|/)agents/(claude|codex|junie)[^/]*\.svg$",
     "data without a license": r"(^|/)(completionSpecs|sh_model)/",
 }
 # Files of others that we change have to say so: Apache License 2.0, section 4(b). Packaging drops the comments of a plugin.xml
 CHANGED = b"Changed for Ratchet IDE by jonnyzzz.com"
+# The IDE has no AI inside. The platform has the frame for completion in grey text, which needs a provider, and none may be registered
+AI_CLASSES = re.compile(r"(^|/)(TerminalAgent|LaunchJunie|AgentWorkbench)\w*(\$[^/]*)?\.class$|^(com/intellij/ml/llm|ai/grazie|com/openai|com/anthropic|dev/langchain4j|ai/koog)/")
+# The last one is the page that recommends JetBrains AI Assistant
+AI_REGISTRATION = re.compile(rb"<(\w+\.)*(inline\.completion\.provider|terminalAgentProvider)\b(?![^>]*qualifiedName)|<\w+Configurable\b[^>]*InlineCompletionConfigurable\"")
 CHANGED_FILES = {
     "plugins/terminal/lib/terminal.jar": ("META-INF/plugin.xml", "META-INF/terminal.xml"),
     "lib/intellij.platform.lang.impl.jar": ("com/intellij/util/indexing/diagnostic/presentation/res/logo.svg",),
@@ -123,6 +128,7 @@ def main():
         with zipfile.ZipFile(path) as jar:
             for name in jar.namelist():
                 if name.endswith("/"): continue
+                if AI_CLASSES.search(name): problems.add(f"AI: {name} in {relative}")
                 if name.endswith(".class"):
                     package = re.sub(r"^META-INF/versions/\d+/", "", name).rpartition("/")[0]
                     packages.setdefault(package, relative)
@@ -131,6 +137,7 @@ def main():
                     continue
                 data = jar.read(name)
                 check_file(relative, name, data)
+                if name.endswith(".xml") and AI_REGISTRATION.search(data): problems.add(f"AI: {name} in {relative} registers a provider for AI, or advice to install one")
                 # The name of before, with Anthropic's mark in it
                 if re.search(rb"rattle[ -]ide\b", data, re.I): problems.add(f"the old name Rattle IDE: {name} in {relative}")
                 if name == "META-INF/plugin.xml" and relative.startswith("plugins/"):

@@ -262,7 +262,7 @@ jobs:
           plugins() { (cd ide && python3 -c 'import sys, plugins as p; [print(sys.argv[1] % (x.name, p.version_in("../release", x))) for x in p.plugins()]' "$1"); }
           repositories() { (cd ide && python3 -c 'import plugins as p; [print(x.repository, p.version_in("../release", x), x.name, sep="\t") for x in p.plugins()]'); }
           cat > notes.md <<NOTES
-          A preview of Ratchet IDE $VERSION, with these plugins of ours:
+          **An IntelliJ-based IDE with no AI inside.** This is a preview of Ratchet IDE $VERSION, with these plugins of ours:
 
           $(plugins '- %s %s')
 

@@ -1,7 +1,7 @@
 # Ratchet IDE
 
-A free, open-source IDE for Rattle, AnTT and Blood, by [jonnyzzz.com](https://jonnyzzz.com), built from the source of the [IntelliJ Platform](https://github.com/JetBrains/intellij-community).
-Unofficial: not affiliated with JetBrains or Anthropic. **It is experimental:** there are [previews](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143), and no full release yet. It has no AI features.
+A free, open-source, **IntelliJ-based IDE with no AI inside**, for Rattle, AnTT and Blood, by [jonnyzzz.com](https://jonnyzzz.com), built from the source of the [IntelliJ Platform](https://github.com/JetBrains/intellij-community).
+Unofficial: not affiliated with JetBrains or Anthropic. **It is experimental:** there are [previews](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143), and no full release yet. The preview 1.143 has no AI features, and only unused code for starting AI agents in the terminal, which is gone since.
 
 It has our plugins [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle) and [Blood Language](https://github.com/jonnyzzz/ij-blood) (not in the preview 1.143), Bazel, Git, the terminal, an LSP client with its settings, an embedded browser (JCEF), and support for Markdown,
 JSON, YAML, TOML, XML, properties, EditorConfig and shell scripts. `verify.py` has the exact list.

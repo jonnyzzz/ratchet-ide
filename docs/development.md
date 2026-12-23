@@ -149,7 +149,7 @@ the links to the payment links, and change section 4 of the terms.
 As of 2026-12-23:
 
 - **The newest preview is [1.143](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143):** experimental, not signed, and with only the plugin Rattle and AnTT 1.143 in it. It was built and released in ij-rattle, and these are the same files, so `SOURCES.txt` and the SPDX files name that repository. [The release there](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143) stays, because the live website links to it.
-- **"No AI features" is checked** in the older draft of 1.143, for Linux: no assistant, no model, and nothing registered for AI completion. The Terminal has unused code and icons for Claude Code, Codex and Junie, but the module that lists
-  them isn't in intellij-community, so nothing shows. Take them out in the next version, and look again after an update of the platform.
+- **"IntelliJ-based, with no AI inside" is what we say everywhere:** on the splash screen, in the IDE, in the README, on the website and in the release notes. `verify.py` fails if code for AI agents, a known AI library, or a provider
+  for AI completion gets in. The platform's empty frame for such completion stays, since other parts need it. The preview 1.143 still had unused code for agents in the terminal.
 - **PostHog's setting "Discard client IP data" is on**, and has to stay on, as the privacy policy says.
 - **Still open for the domain:** `www` leads to a 404, the domain isn't verified in the GitHub account, and Enforce HTTPS is off.

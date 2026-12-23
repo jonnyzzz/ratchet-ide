@@ -1,0 +1,1284 @@
+Ratchet IDE has no AI inside. The terminal has code that finds and starts Claude Code, Codex and Junie, their logos, and a banner for
+JetBrains' Agent Workbench. The module that lists these agents isn't in intellij-community, so all of it was unused here.
+A command that the user types, such as "claude", still runs, as in any terminal. verify.py checks that nothing of this comes back.
+
+diff --git a/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml b/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml
+index 707f594862..a3bb5f8cac 100644
+--- a/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml
++++ b/plugins/terminal/frontend/resources/intellij.terminal.frontend.xml
+@@ -1,4 +1,5 @@
+ <idea-plugin visibility="public">
++  <!-- Changed for Ratchet IDE by jonnyzzz.com, 2026 -->
+   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
+   <dependencies>
+     <module name="intellij.platform.frontend"/>
+@@ -261,7 +262,6 @@
+               icon="AllIcons.Toolbar.Expand"/>
+     </group>
+ 
+-    <action id="Terminal.AiAgents.LaunchJunieCli" class="com.intellij.terminal.frontend.action.LaunchJunieCliAction"/>
+ 
+     <group id="Terminal.ReworkedTerminalContextMenu">
+       <reference ref="Terminal.Find"/>
+@@ -289,8 +289,6 @@
+   <projectListeners>
+     <listener class="com.intellij.terminal.frontend.view.completion.TerminalLookupManagerListener"
+               topic="com.intellij.codeInsight.lookup.LookupManagerListener"/>
+-    <listener class="com.intellij.terminal.frontend.toolwindow.impl.AgentWorkbenchTerminalPromotionNotifier"
+-              topic="com.intellij.terminal.frontend.toolwindow.TerminalTabsManagerListener"/>
+     <listener class="com.intellij.terminal.frontend.toolwindow.impl.ExperimentalTerminalMigrationNotifier"
+               topic="com.intellij.terminal.frontend.toolwindow.TerminalTabsManagerListener"/>
+     <listener class="com.intellij.terminal.frontend.toolwindow.impl.ClassicTerminalMigrationNotifier"
+diff --git a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/LaunchJunieCliAction.kt b/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/LaunchJunieCliAction.kt
+deleted file mode 100644
+index 6935c02629..0000000000
+--- a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/LaunchJunieCliAction.kt
++++ /dev/null
+@@ -1,47 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.frontend.action
+-
+-import com.intellij.openapi.actionSystem.ActionUpdateThread
+-import com.intellij.openapi.actionSystem.AnActionEvent
+-import com.intellij.openapi.actionSystem.remoting.ActionRemoteBehaviorSpecification
+-import com.intellij.openapi.project.DumbAwareAction
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-
+-/**
+- * Launches the Junie CLI agent in a new terminal session.
+- *
+- * Registered under the stable ID `Terminal.AiAgents.LaunchJunieCli`. This ID and the action's
+- * enabled/launch contract are a quasi-public surface: the deprecated external standalone Junie
+- * plugin (compiled against earlier public APIs) looks the action up by ID, checks whether it is
+- * enabled to decide between launching the CLI and falling back to the Junie web landing page, and
+- * invokes it programmatically. Keep the ID and behavior stable even if the internals change.
+- */
+-internal class LaunchJunieCliAction : DumbAwareAction(), ActionRemoteBehaviorSpecification.Frontend {
+-  override fun update(e: AnActionEvent) {
+-    val project = e.project
+-    e.presentation.isEnabledAndVisible = project != null &&
+-                                         findAvailableTerminalAgentEntry(project, TerminalAgent.AgentKey(JUNIE_AGENT_KEY)) != null
+-
+-    // Best-effort: warm the availability cache when it is cold, so a subsequent (re)check by the
+-    // caller reflects the real availability. Guarded to the empty-cache case to avoid overwriting
+-    // seeded state and to avoid frequent refreshes.
+-    if (project != null && TerminalAgentsAvailabilityService.getInstance(project).getAvailableAgents().isEmpty()) {
+-      TerminalAgentsAvailabilityService.getInstance(project).prewarm()
+-    }
+-  }
+-
+-  override fun actionPerformed(e: AnActionEvent) {
+-    val project = e.project ?: return
+-    val junieAgentKey = TerminalAgent.AgentKey(JUNIE_AGENT_KEY)
+-    // Defensive re-check to cover a possible TOCTOU between update() and actionPerformed().
+-    if (findAvailableTerminalAgentEntry(project, junieAgentKey) == null) return
+-
+-    launchTerminalAgent(project, junieAgentKey, null)
+-  }
+-
+-  override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+-
+-  companion object {
+-    private const val JUNIE_AGENT_KEY: String = "junie"
+-  }
+-}
+diff --git a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsAvailabilityService.kt b/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsAvailabilityService.kt
+deleted file mode 100644
+index 4b471b2a08..0000000000
+--- a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsAvailabilityService.kt
++++ /dev/null
+@@ -1,70 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.frontend.action
+-
+-import com.intellij.ide.ActivityTracker
+-import com.intellij.openapi.components.Service
+-import com.intellij.openapi.components.service
+-import com.intellij.openapi.diagnostic.debug
+-import com.intellij.openapi.diagnostic.thisLogger
+-import com.intellij.openapi.project.Project
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.launch
+-import org.jetbrains.annotations.ApiStatus
+-import org.jetbrains.annotations.TestOnly
+-import org.jetbrains.plugins.terminal.agent.TerminalAgentResolver
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAvailableAgentDto
+-
+-@ApiStatus.Internal
+-@Service(Service.Level.PROJECT)
+-class TerminalAgentsAvailabilityService(
+-  private val project: Project,
+-  private val coroutineScope: CoroutineScope,
+-) {
+-  @Volatile
+-  private var cachedAvailableAgents: List<TerminalAvailableAgentDto> = emptyList()
+-
+-  fun getAvailableAgents(): List<TerminalAvailableAgentDto> {
+-    return cachedAvailableAgents
+-  }
+-
+-  fun prewarm() {
+-    coroutineScope.launch {
+-      refreshAvailableAgents()
+-    }
+-  }
+-
+-  suspend fun refreshAvailableAgents(): List<TerminalAvailableAgentDto> {
+-    val availableAgents = when {
+-      project.isDisposed -> emptyList()
+-      else -> {
+-        try {
+-          val allAgents = TerminalAgentResolver.listAvailableAgents(project)
+-          thisLogger().debug {
+-            "Terminal AI agents availability: ${allAgents.joinToString { "${it.agentKey}=${it.mode}" }}"
+-          }
+-          allAgents
+-        }
+-        catch (t: Throwable) {
+-          thisLogger().warn("Failed to fetch terminal AI agent availability", t)
+-          emptyList()
+-        }
+-      }
+-    }
+-
+-    if (cachedAvailableAgents != availableAgents) {
+-      cachedAvailableAgents = availableAgents
+-      ActivityTracker.getInstance().inc()
+-    }
+-    return availableAgents
+-  }
+-
+-  @TestOnly
+-  fun setCachedAvailableAgents(available: List<TerminalAvailableAgentDto>) {
+-    cachedAvailableAgents = available
+-  }
+-
+-  companion object {
+-    @JvmStatic
+-    fun getInstance(project: Project): TerminalAgentsAvailabilityService = project.service()
+-  }
+-}
+diff --git a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsSupport.kt b/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsSupport.kt
+deleted file mode 100644
+index e937147ddb..0000000000
+--- a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/action/TerminalAgentsSupport.kt
++++ /dev/null
+@@ -1,83 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package com.intellij.terminal.frontend.action
+-
+-import com.intellij.openapi.application.EDT
+-import com.intellij.openapi.diagnostic.thisLogger
+-import com.intellij.openapi.project.Project
+-import com.intellij.openapi.wm.ToolWindow
+-import com.intellij.terminal.frontend.toolwindow.TerminalToolWindowTabsManager
+-import com.intellij.ui.content.ContentManager
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.launch
+-import kotlinx.coroutines.withContext
+-import org.jetbrains.plugins.terminal.TerminalOptionsProvider
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-import org.jetbrains.plugins.terminal.agent.TerminalAgentResolver
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAgentMode
+-import org.jetbrains.plugins.terminal.startup.TerminalProcessType
+-import org.jetbrains.plugins.terminal.util.terminalProjectScope
+-
+-internal data class TerminalAvailableAgentEntry(
+-  val terminalAgent: TerminalAgent,
+-  val mode: TerminalAgentMode,
+-)
+-
+-internal fun getAvailableTerminalAgentEntries(project: Project): List<TerminalAvailableAgentEntry> {
+-  val availableByKey = TerminalAgentsAvailabilityService.getInstance(project)
+-    .getAvailableAgents()
+-    .associateBy { it.agentKey }
+-  return TerminalAgent.getAllTerminalAgents().mapNotNull { terminalAgent ->
+-    availableByKey[terminalAgent.agentKey]?.let { TerminalAvailableAgentEntry(terminalAgent, it.mode) }
+-  }
+-}
+-
+-internal fun findAvailableTerminalAgentEntry(project: Project, agentKey: TerminalAgent.AgentKey?): TerminalAvailableAgentEntry? {
+-  return agentKey?.let { key ->
+-    getAvailableTerminalAgentEntries(project).firstOrNull { it.terminalAgent.agentKey == key }
+-  }
+-}
+-
+-internal fun launchTerminalAgent(
+-  project: Project,
+-  agentKey: TerminalAgent.AgentKey,
+-  contentManager: ContentManager?,
+-) {
+-  terminalProjectScope(project).launch {
+-    val launchSpec = try {
+-      TerminalAgentResolver.resolveLaunchSpec(project, agentKey)
+-    }
+-    catch(e: CancellationException) {
+-      throw e
+-    }
+-    catch (e: Throwable) {
+-      thisLogger().error(e)
+-      null
+-    }
+-
+-    if (launchSpec == null) {
+-      TerminalAgentsAvailabilityService.getInstance(project).refreshAvailableAgents()
+-      return@launch
+-    }
+-
+-    val terminalAgent = TerminalAgent.findByKey(agentKey) ?: return@launch
+-    withContext(Dispatchers.EDT) {
+-      if (project.isDisposed) return@withContext
+-
+-      val tab = TerminalToolWindowTabsManager.getInstance(project).createTabBuilder()
+-        .shellCommand(launchSpec.command)
+-        .processType(TerminalProcessType.NON_SHELL)
+-        .tabName(terminalAgent.displayName)
+-        .closeOnProcessTermination(
+-          shouldClose = TerminalOptionsProvider.instance.closeSessionOnLogout &&
+-            launchSpec.mode != TerminalAgentMode.INSTALL_AND_RUN
+-        )
+-        .createTab()
+-
+-      if (terminalAgent.showIconInTab && terminalAgent.icon != null) {
+-        tab.content.putUserData(ToolWindow.SHOW_CONTENT_ICON, true)
+-        tab.content.icon = terminalAgent.icon
+-      }
+-    }
+-  }
+-}
+\ No newline at end of file
+diff --git a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/toolwindow/impl/AgentWorkbenchTerminalPromotionNotifier.kt b/plugins/terminal/frontend/src/com/intellij/terminal/frontend/toolwindow/impl/AgentWorkbenchTerminalPromotionNotifier.kt
+deleted file mode 100644
+index f29ad16a77..0000000000
+--- a/plugins/terminal/frontend/src/com/intellij/terminal/frontend/toolwindow/impl/AgentWorkbenchTerminalPromotionNotifier.kt
++++ /dev/null
+@@ -1,498 +0,0 @@
+-package com.intellij.terminal.frontend.toolwindow.impl
+-
+-import com.intellij.ide.plugins.PluginManagerCore
+-import com.intellij.ide.util.PropertiesComponent
+-import com.intellij.openapi.Disposable
+-import com.intellij.openapi.application.EDT
+-import com.intellij.openapi.application.ModalityState
+-import com.intellij.openapi.application.UI
+-import com.intellij.openapi.application.asContextElement
+-import com.intellij.openapi.application.impl.InternalUICustomization
+-import com.intellij.openapi.components.service
+-import com.intellij.openapi.diagnostic.thisLogger
+-import com.intellij.openapi.extensions.PluginId
+-import com.intellij.openapi.project.Project
+-import com.intellij.openapi.updateSettings.impl.pluginsAdvertisement.installAndEnable
+-import com.intellij.openapi.util.Disposer
+-import com.intellij.openapi.util.registry.Registry
+-import com.intellij.openapi.wm.ToolWindowManager
+-import com.intellij.platform.ide.CoreUiCoroutineScopeHolder
+-import com.intellij.platform.ide.productMode.IdeProductMode
+-import com.intellij.terminal.frontend.toolwindow.TerminalTabsManagerListener
+-import com.intellij.terminal.frontend.view.TerminalView
+-import com.intellij.terminal.frontend.view.impl.TerminalViewImpl
+-import com.intellij.ui.EditorNotificationPanel
+-import com.intellij.ui.IslandsState
+-import com.intellij.ui.components.panels.NonOpaquePanel
+-import com.intellij.util.PathUtilRt
+-import com.intellij.util.asDisposable
+-import com.intellij.util.execution.ParametersListUtil
+-import com.intellij.util.ui.JBInsets
+-import com.intellij.util.ui.JBUI
+-import kotlinx.coroutines.CoroutineName
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.launch
+-import kotlinx.coroutines.withContext
+-import org.jetbrains.annotations.ApiStatus.Internal
+-import org.jetbrains.plugins.terminal.TerminalBundle
+-import org.jetbrains.plugins.terminal.fus.ReworkedTerminalUsageCollector
+-import org.jetbrains.plugins.terminal.view.shellIntegration.TerminalCommandExecutionListener
+-import org.jetbrains.plugins.terminal.view.shellIntegration.TerminalCommandStartedEvent
+-import java.awt.BorderLayout
+-import java.awt.Insets
+-import java.util.Locale
+-import java.util.concurrent.CancellationException
+-import java.util.concurrent.atomic.AtomicBoolean
+-import java.util.concurrent.atomic.AtomicReference
+-import java.util.function.Supplier
+-import javax.swing.JComponent
+-import com.intellij.ui.EditorNotificationPanel.Status as NotificationStatus
+-
+-private val AGENT_WORKBENCH_PLUGIN_ID = PluginId.getId("com.intellij.air")
+-private const val AGENT_WORKBENCH_TOOL_WINDOW_ID = "agent.workbench.sessions"
+-private const val AGENT_WORKBENCH_PROMOTION_ENABLED_REGISTRY_KEY = "terminal.agent.workbench.promotion.enabled"
+-private const val AGENT_WORKBENCH_PROMOTION_DISMISSED_KEY = "terminal.agent.workbench.promotion.dismissed"
+-
+-/**
+- * Watches Reworked Terminal tool window tabs and shows an Agent Workbench promotion banner
+- * when the user starts working with supported AI CLIs directly in the terminal.
+- *
+- * Feature flow:
+- * 1. The notifier is attached as a [TerminalTabsManagerListener], so it only observes terminal views
+- *    created for the Terminal tool window.
+- * 2. For each created view, it waits until shell integration is initialized and then subscribes to
+- *    [TerminalCommandExecutionListener.commandStarted]. If shell integration is unavailable for the
+- *    session, the promotion logic is never armed for that view.
+- * 3. The notifier arms each view only while the promotion is still potentially relevant.
+- *    In the synchronous `commandStarted` callback it performs only a cheap armed-check and supported
+- *    executable match on `executedCommand`.
+- * 4. After the first matching command in a view, the listener starts a background acquisition attempt
+- *    outside the synchronous terminal update path. If another banner is already active, the view is
+- *    re-armed for later matching commands.
+- * 5. If the promotion gets an active-presentation lease, the notifier posts only the banner creation to
+- *    the strict UI dispatcher and logs the `promo.shown` FUS event only after the banner is attached.
+- * 6. The promotion is eligible only when all the following are true:
+- *    - The command matches a supported provider executable (`codex` or `claude`),
+- *    - The promotion registry key is enabled,
+- *    - The Agent Workbench plugin is not installed,
+- *    - The app-level gate has not marked the promotion as dismissed before.
+- *
+- * Banner behavior:
+- * - The banner is inserted above the terminal content in the current [TerminalViewImpl].
+- * - The close action permanently dismisses the promotion and removes the banner.
+- * - The install action permanently dismisses the promotion, logs `promo.install.clicked`, installs and
+- *   enables Agent Workbench, disposes the banner on success, activates the Agent Workbench tool window,
+- *   and then logs
+- *   `promo.activation.succeeded`.
+- *
+- * Gate semantics:
+- * - The dismissal flag is stored in [PropertiesComponent] and shared across projects and IDE restarts.
+- * - While the promotion is not dismissed, at most one banner can be active at a time across the IDE.
+- * - If an active banner disappears because its terminal view is disposed, the promotion becomes eligible
+- *   again for later matching commands.
+- * - A disabled Agent Workbench plugin is treated as present, so the promotion is suppressed.
+- */
+-internal class AgentWorkbenchTerminalPromotionNotifier(private val project: Project) : TerminalTabsManagerListener {
+-  private val controller = AgentWorkbenchTerminalPromotionController(
+-    gate = object : AgentWorkbenchTerminalPromotionGate {
+-      override fun isDismissed(): Boolean {
+-        return PropertiesComponent.getInstance().isTrueValue(AGENT_WORKBENCH_PROMOTION_DISMISSED_KEY)
+-      }
+-
+-      override fun markDismissed() {
+-        PropertiesComponent.getInstance().setValue(AGENT_WORKBENCH_PROMOTION_DISMISSED_KEY, true)
+-      }
+-    },
+-    presentationTracker = DefaultAgentWorkbenchTerminalPromotionPresentationTracker,
+-    shouldCheckGate = {
+-      Registry.`is`(AGENT_WORKBENCH_PROMOTION_ENABLED_REGISTRY_KEY, true) &&
+-      !IdeProductMode.isFrontend &&
+-      !PluginManagerCore.isPluginInstalled(AGENT_WORKBENCH_PLUGIN_ID)
+-    },
+-  )
+-
+-  override fun terminalViewCreated(view: TerminalView) {
+-    try {
+-      if (!controller.isPromotionAvailable()) {
+-        return
+-      }
+-    }
+-    catch (e: CancellationException) {
+-      throw e
+-    }
+-    catch (e: Exception) {
+-      thisLogger().error(e)
+-      return
+-    }
+-
+-    view.coroutineScope.launch {
+-      val shellIntegration = view.shellIntegrationDeferred.await()
+-      if (!controller.isPromotionAvailable()) {
+-        return@launch
+-      }
+-
+-      val viewDisposable = Disposer.newCheckedDisposable(view.coroutineScope.asDisposable(), "AgentWorkbenchTerminalPromotionView")
+-      val listenerDisposable = Disposer.newDisposable(viewDisposable, "AgentWorkbenchTerminalPromotionListener")
+-      val promotionState = AtomicReference(AgentWorkbenchTerminalPromotionListenerState.ARMED)
+-      shellIntegration.addCommandExecutionListener(listenerDisposable, object : TerminalCommandExecutionListener {
+-        override fun commandStarted(event: TerminalCommandStartedEvent) {
+-          if (!promotionState.compareAndSet(AgentWorkbenchTerminalPromotionListenerState.ARMED,
+-                                            AgentWorkbenchTerminalPromotionListenerState.ATTEMPT_IN_PROGRESS)) {
+-            return
+-          }
+-          if (!controller.isPromotionAvailable()) {
+-            finishPromotionListening(promotionState, listenerDisposable)
+-            return
+-          }
+-
+-          val provider = matchAgentWorkbenchTerminalProvider(event.commandBlock.executedCommand)
+-          if (provider == null) {
+-            rearmPromotionListening(promotionState)
+-            return
+-          }
+-
+-          view.coroutineScope.launch(Dispatchers.Default + CoroutineName("Agent Workbench terminal promotion")) {
+-            when (val acquireResult = controller.tryAcquirePromotion()) {
+-              AgentWorkbenchTerminalPromotionAcquireResult.Unavailable -> {
+-                finishPromotionListening(promotionState, listenerDisposable)
+-              }
+-              AgentWorkbenchTerminalPromotionAcquireResult.AlreadyPresented -> {
+-                rearmPromotionListening(promotionState)
+-              }
+-              is AgentWorkbenchTerminalPromotionAcquireResult.Acquired -> {
+-                var bannerShown = false
+-                try {
+-                  val presentationResult = withContext(Dispatchers.UI + ModalityState.any().asContextElement()) {
+-                    presentAgentWorkbenchTerminalPromotion(
+-                      isProjectDisposed = { project.isDisposed },
+-                      isViewDisposed = { viewDisposable.isDisposed },
+-                      attachBanner = {
+-                        showAgentWorkbenchPromotionBanner(
+-                          project = project,
+-                          provider = provider,
+-                          view = view,
+-                          dismissPromotion = controller::dismissPromotion,
+-                          onBannerDisposed = acquireResult.lease::release,
+-                        )
+-                      },
+-                      onShown = {
+-                        ReworkedTerminalUsageCollector.logAgentWorkbenchPromoShown(project, provider.id)
+-                      },
+-                      onAborted = acquireResult.lease::release,
+-                    )
+-                  }
+-
+-                  when (presentationResult) {
+-                    AgentWorkbenchTerminalPromotionPresentationResult.SHOWN -> {
+-                      bannerShown = true
+-                      finishPromotionListening(promotionState, listenerDisposable)
+-                    }
+-                    AgentWorkbenchTerminalPromotionPresentationResult.ABORTED -> {
+-                      finishPromotionListening(promotionState, listenerDisposable)
+-                    }
+-                    AgentWorkbenchTerminalPromotionPresentationResult.NOT_ATTACHED -> {
+-                      rearmPromotionListening(promotionState)
+-                    }
+-                  }
+-                }
+-                catch (e: CancellationException) {
+-                  if (project.isDisposed || viewDisposable.isDisposed) {
+-                    finishPromotionListening(promotionState, listenerDisposable)
+-                  }
+-                  else {
+-                    rearmPromotionListening(promotionState)
+-                  }
+-                  throw e
+-                }
+-                catch (e: Exception) {
+-                  rearmPromotionListening(promotionState)
+-                  throw e
+-                }
+-                finally {
+-                  if (!bannerShown) {
+-                    acquireResult.lease.release()
+-                  }
+-                }
+-              }
+-            }
+-          }
+-        }
+-      })
+-    }
+-  }
+-}
+-
+-/**
+- * Tracks whether the Agent Workbench terminal promotion is still eligible to be shown.
+- *
+- * The promotion is shown only when all the following are true:
+- * 1. The registry key enabling the promotion is turned on.
+- * 2. The terminal command already matched one of the supported providers.
+- * 3. Agent Workbench is missing from the IDE installation.
+- *    If the plugin is installed but disabled, it is treated as present and the promotion is not shown.
+- * 4. The app-level dismissal gate allows showing it.
+- *    The current gate persists a dismissal flag shared across projects and IDE restarts.
+- * 5. The app-level presentation tracker grants at most one active banner lease at a time.
+- *
+- * The listener uses [isPromotionAvailable] as a cheap arming check and [tryAcquirePromotion] when a
+- * matching command has already been detected. The dismissal gate and the presentation tracker are
+- * consulted only after the cheaper dynamic preconditions encapsulated by [shouldCheckGate] succeed.
+- */
+-@Internal
+-class AgentWorkbenchTerminalPromotionController(
+-  private val gate: AgentWorkbenchTerminalPromotionGate,
+-  private val presentationTracker: AgentWorkbenchTerminalPromotionPresentationTracker,
+-  private val shouldCheckGate: () -> Boolean,
+-) {
+-  fun isPromotionAvailable(): Boolean {
+-    if (!shouldCheckGate()) {
+-      return false
+-    }
+-    return !gate.isDismissed()
+-  }
+-
+-  fun tryAcquirePromotion(): AgentWorkbenchTerminalPromotionAcquireResult {
+-    if (!shouldCheckGate()) {
+-      return AgentWorkbenchTerminalPromotionAcquireResult.Unavailable
+-    }
+-    if (gate.isDismissed()) {
+-      return AgentWorkbenchTerminalPromotionAcquireResult.Unavailable
+-    }
+-
+-    val lease = presentationTracker.tryAcquirePresentation()
+-    return if (lease == null) AgentWorkbenchTerminalPromotionAcquireResult.AlreadyPresented
+-    else AgentWorkbenchTerminalPromotionAcquireResult.Acquired(lease)
+-  }
+-
+-  fun dismissPromotion() {
+-    gate.markDismissed()
+-  }
+-}
+-
+-private enum class AgentWorkbenchTerminalPromotionListenerState {
+-  ARMED,
+-  ATTEMPT_IN_PROGRESS,
+-  FINISHED,
+-}
+-
+-private object DefaultAgentWorkbenchTerminalPromotionPresentationTracker : AgentWorkbenchTerminalPromotionPresentationTracker {
+-  private val activeBanner = AtomicBoolean(false)
+-
+-  override fun tryAcquirePresentation(): AgentWorkbenchTerminalPromotionPresentationLease? {
+-    if (!activeBanner.compareAndSet(false, true)) {
+-      return null
+-    }
+-
+-    val released = AtomicBoolean(false)
+-    return AgentWorkbenchTerminalPromotionPresentationLease {
+-      if (released.compareAndSet(false, true)) {
+-        activeBanner.set(false)
+-      }
+-    }
+-  }
+-}
+-
+-@Internal
+-sealed interface AgentWorkbenchTerminalPromotionAcquireResult {
+-  object Unavailable : AgentWorkbenchTerminalPromotionAcquireResult
+-  object AlreadyPresented : AgentWorkbenchTerminalPromotionAcquireResult
+-  class Acquired(val lease: AgentWorkbenchTerminalPromotionPresentationLease) : AgentWorkbenchTerminalPromotionAcquireResult
+-}
+-
+-@Internal
+-enum class AgentWorkbenchTerminalPromotionPresentationResult {
+-  SHOWN,
+-  ABORTED,
+-  NOT_ATTACHED,
+-}
+-
+-@Internal
+-interface AgentWorkbenchTerminalPromotionPresentationTracker {
+-  fun tryAcquirePresentation(): AgentWorkbenchTerminalPromotionPresentationLease?
+-}
+-
+-@Internal
+-fun interface AgentWorkbenchTerminalPromotionPresentationLease {
+-  fun release()
+-}
+-
+-@Internal
+-fun presentAgentWorkbenchTerminalPromotion(
+-  isProjectDisposed: () -> Boolean,
+-  isViewDisposed: () -> Boolean,
+-  attachBanner: () -> Boolean,
+-  onShown: () -> Unit,
+-  onAborted: () -> Unit,
+-): AgentWorkbenchTerminalPromotionPresentationResult {
+-  if (isProjectDisposed() || isViewDisposed()) {
+-    onAborted()
+-    return AgentWorkbenchTerminalPromotionPresentationResult.ABORTED
+-  }
+-  if (!attachBanner()) {
+-    onAborted()
+-    return AgentWorkbenchTerminalPromotionPresentationResult.NOT_ATTACHED
+-  }
+-
+-  onShown()
+-  return AgentWorkbenchTerminalPromotionPresentationResult.SHOWN
+-}
+-
+-@Internal
+-enum class AgentWorkbenchTerminalProvider(
+-  @JvmField internal val id: String,
+-) {
+-  CODEX("codex"),
+-  CLAUDE("claude");
+-}
+-
+-@Internal
+-class AgentWorkbenchTerminalPromotionActivationHandler(
+-  private val isProjectDisposed: () -> Boolean,
+-  private val activateToolWindow: () -> Boolean,
+-  private val onActivationSucceeded: () -> Unit,
+-) {
+-  fun activateAndLogSuccess() {
+-    if (isProjectDisposed()) {
+-      return
+-    }
+-    if (!activateToolWindow()) {
+-      return
+-    }
+-    onActivationSucceeded()
+-  }
+-}
+-
+-@Internal
+-interface AgentWorkbenchTerminalPromotionGate {
+-  fun isDismissed(): Boolean
+-
+-  fun markDismissed()
+-}
+-
+-@Internal
+-fun matchAgentWorkbenchTerminalProvider(commandLine: String?): AgentWorkbenchTerminalProvider? {
+-  if (commandLine.isNullOrBlank()) {
+-    return null
+-  }
+-
+-  val parsed = ParametersListUtil.parse(commandLine)
+-  if (parsed.isEmpty()) {
+-    return null
+-  }
+-
+-  val executable = parsed.firstOrNull { token -> !isShellEnvironmentAssignment(token) } ?: return null
+-  return when (normalizeExecutableName(executable)) {
+-    AgentWorkbenchTerminalProvider.CODEX.id -> AgentWorkbenchTerminalProvider.CODEX
+-    AgentWorkbenchTerminalProvider.CLAUDE.id -> AgentWorkbenchTerminalProvider.CLAUDE
+-    else -> null
+-  }
+-}
+-
+-private fun showAgentWorkbenchPromotionBanner(
+-  project: Project,
+-  provider: AgentWorkbenchTerminalProvider,
+-  view: TerminalView,
+-  dismissPromotion: () -> Unit,
+-  onBannerDisposed: () -> Unit,
+-): Boolean {
+-  val terminalViewImpl = view as? TerminalViewImpl ?: return false
+-  val bannerDisposable = Disposer.newDisposable(view.coroutineScope.asDisposable(), "AgentWorkbenchPromotionBanner")
+-  Disposer.register(bannerDisposable) {
+-    onBannerDisposed()
+-  }
+-  val activationHandler = AgentWorkbenchTerminalPromotionActivationHandler(
+-    isProjectDisposed = { project.isDisposed },
+-    activateToolWindow = { activateAgentWorkbenchToolWindow(project) },
+-    onActivationSucceeded = {
+-      ReworkedTerminalUsageCollector.logAgentWorkbenchPromoActivationSucceeded(project, provider.id)
+-    },
+-  )
+-  val banner = createAgentWorkbenchPromotionBanner(
+-    onInstallClicked = {
+-      dismissPromotion()
+-      ReworkedTerminalUsageCollector.logAgentWorkbenchPromoInstallClicked(project, provider.id)
+-      installAndEnable(project = project, pluginIds = setOf(AGENT_WORKBENCH_PLUGIN_ID), showDialog = true) {
+-        Disposer.dispose(bannerDisposable)
+-        activationHandler.activateAndLogSuccess()
+-      }
+-    },
+-    onClose = {
+-      dismissPromotion()
+-      Disposer.dispose(bannerDisposable)
+-    },
+-  )
+-  try {
+-    terminalViewImpl.setTopComponent(banner, bannerDisposable)
+-  }
+-  catch (e: Exception) {
+-    Disposer.dispose(bannerDisposable)
+-    throw e
+-  }
+-  return true
+-}
+-
+-@Internal
+-fun createAgentWorkbenchPromotionBanner(
+-  onInstallClicked: () -> Unit,
+-  onClose: () -> Unit,
+-) : JComponent {
+-  val installActionText = TerminalBundle.message("agent.workbench.promotion.install.action")
+-  val banner = EditorNotificationPanel(NotificationStatus.Info).apply {
+-    text = TerminalBundle.message("agent.workbench.promotion.banner.text")
+-    createActionLabel(installActionText, Runnable { onInstallClicked() })
+-    setCloseAction(Runnable { onClose() })
+-  }
+-  val wrappedBanner = InternalUICustomization.getInstance()?.configureEditorTopComponent(banner, true) ?: banner
+-  return NonOpaquePanel(BorderLayout()).apply {
+-    @Suppress("UseDPIAwareInsets")
+-    val supplier = Supplier {
+-      Insets(if (IslandsState.isEnabled()) 8 else 0, 0, 0, 0)
+-    }
+-    border = JBUI.Borders.empty(JBInsets.create(supplier, supplier.get()))
+-    add(wrappedBanner, BorderLayout.CENTER)
+-  }
+-}
+-
+-private fun activateAgentWorkbenchToolWindow(project: Project): Boolean {
+-  project.service<CoreUiCoroutineScopeHolder>().coroutineScope.launch(Dispatchers.EDT) {
+-    val toolWindow = ToolWindowManager.getInstance(project).getToolWindow(AGENT_WORKBENCH_TOOL_WINDOW_ID) ?: return@launch
+-    toolWindow.activate(null)
+-  }
+-  return true
+-}
+-
+-private fun normalizeExecutableName(executable: String): String {
+-  val fileName = PathUtilRt.getFileName(executable).takeIf { !it.isBlank() } ?: executable
+-  return fileName.lowercase(Locale.ENGLISH).removeSuffix(".exe")
+-}
+-
+-private fun isShellEnvironmentAssignment(token: String): Boolean {
+-  val separatorIndex = token.indexOf('=')
+-  if (separatorIndex <= 0) {
+-    return false
+-  }
+-
+-  val variableName = token.substring(0, separatorIndex)
+-  if (variableName.first() != '_' && !variableName.first().isLetter()) {
+-    return false
+-  }
+-
+-  return variableName.all { it == '_' || it.isLetterOrDigit() }
+-}
+-
+-private fun finishPromotionListening(
+-  promotionState: AtomicReference<AgentWorkbenchTerminalPromotionListenerState>,
+-  listenerDisposable: Disposable,
+-) {
+-  promotionState.set(AgentWorkbenchTerminalPromotionListenerState.FINISHED)
+-  Disposer.dispose(listenerDisposable)
+-}
+-
+-private fun rearmPromotionListening(
+-  promotionState: AtomicReference<AgentWorkbenchTerminalPromotionListenerState>,
+-) {
+-  promotionState.compareAndSet(
+-    AgentWorkbenchTerminalPromotionListenerState.ATTEMPT_IN_PROGRESS,
+-    AgentWorkbenchTerminalPromotionListenerState.ARMED,
+-  )
+-}
+diff --git a/plugins/terminal/resources/META-INF/plugin.xml b/plugins/terminal/resources/META-INF/plugin.xml
+index 0d2ccde5fc..16f4d2dcbf 100644
+--- a/plugins/terminal/resources/META-INF/plugin.xml
++++ b/plugins/terminal/resources/META-INF/plugin.xml
+@@ -107,7 +107,6 @@
+     <module name="intellij.terminal.frontend.split"/>
+     <module name="intellij.terminal.cloud"/>
+     <module name="intellij.terminal.sh"/>
+-    <module name="intellij.terminal.agentsProvider"/>
+   </content>
+   <content>
+   </content>
+diff --git a/plugins/terminal/resources/META-INF/terminal.xml b/plugins/terminal/resources/META-INF/terminal.xml
+index 63081b28b9..48260dc4c9 100644
+--- a/plugins/terminal/resources/META-INF/terminal.xml
++++ b/plugins/terminal/resources/META-INF/terminal.xml
+@@ -54,8 +54,6 @@
+                  description="Enable new terminal for Fish"/>
+     <registryKey key="terminal.new.ui.show.promotion" defaultValue="false"
+                  description="Whether to show the GotIt tooltip with a proposal to try the New Terminal"/>
+-    <registryKey key="terminal.agent.workbench.promotion.enabled" defaultValue="false"
+-                 description="Enable Agent Workbench promotion in the reworked terminal when supported AI CLIs are used"/>
+     <registryKey key="terminal.new.ui.autocompletion" defaultValue="true"
+                  description="Whether to run autocompletion in the New Terminal"/>
+     <registryKey key="terminal.classic.refresh.vfs.on.shell.command.finished" defaultValue="true"
+@@ -179,8 +177,6 @@
+                     interface="com.intellij.terminal.TerminalShellCommandHandler" dynamic="true"/>
+     <extensionPoint qualifiedName="org.jetbrains.plugins.terminal.openPredefinedTerminalProvider"
+                     interface="org.jetbrains.plugins.terminal.ui.OpenPredefinedTerminalActionProvider" dynamic="true"/>
+-    <extensionPoint qualifiedName="org.jetbrains.plugins.terminal.terminalAgentProvider"
+-                    interface="org.jetbrains.plugins.terminal.agent.TerminalAgentProvider" dynamic="true"/>
+     <extensionPoint qualifiedName="org.jetbrains.plugins.terminal.commandSpecsProvider"
+                     interface="org.jetbrains.plugins.terminal.block.completion.spec.ShellCommandSpecsProvider" dynamic="true"/>
+     <extensionPoint qualifiedName="org.jetbrains.plugins.terminal.shellSupport"
+diff --git a/plugins/terminal/resources/icons/agents/claude-code.svg b/plugins/terminal/resources/icons/agents/claude-code.svg
+deleted file mode 100644
+index 74c77bdb37..0000000000
+--- a/plugins/terminal/resources/icons/agents/claude-code.svg
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M3.7463 10.31L6.50111 8.76529L6.54744 8.63112L6.50111 8.55649H6.36687L5.90648 8.52814L4.33243 8.48563L2.96732 8.42894L1.64474 8.35808L1.31197 8.28722L1 7.87623L1.03214 7.67121L1.31197 7.4832L1.71281 7.51815L2.59862 7.57862L3.92781 7.67027L4.89209 7.72695L6.32055 7.87529H6.54744L6.57958 7.78364L6.50206 7.72695L6.44156 7.67027L5.06604 6.7387L3.57708 5.75422L2.79715 5.18734L2.37552 4.90012L2.16281 4.63085L2.07111 4.04319L2.45398 3.62181L2.96826 3.65677L3.09967 3.69173L3.62057 4.09232L4.73327 4.95303L6.18631 6.02254L6.39901 6.19922L6.4841 6.13875L6.4945 6.09623L6.39901 5.93656L5.60868 4.50898L4.76541 3.05682L4.3901 2.45499L4.29084 2.09407C4.25586 1.94574 4.23033 1.82103 4.23033 1.66892L4.66615 1.07747L4.90722 1L5.48862 1.07747L5.73347 1.29005L6.0946 2.1158L6.67979 3.41585L7.58735 5.18356L7.85299 5.70792L7.9948 6.19355L8.04774 6.34188H8.13944V6.25685L8.21413 5.26103L8.35215 4.03847L8.48639 2.46538L8.53272 2.02227L8.75204 1.49129L9.18786 1.20408L9.52819 1.36658L9.80802 1.76717L9.76926 2.02605L9.60288 3.1069L9.27672 4.79997L9.06401 5.93373H9.18786L9.32966 5.79201L9.9035 5.0305L10.8678 3.82589L11.2932 3.34782L11.7895 2.81968L12.1081 2.56836H12.7103L13.1537 3.22689L12.9552 3.90714L12.335 4.69321L11.8207 5.35929L11.0833 6.35133L10.6229 7.14496L10.6655 7.20826L10.7751 7.19787L12.4409 6.84357L13.3409 6.68106L14.4148 6.49683L14.9007 6.72358L14.9537 6.95411L14.7627 7.42556L13.6141 7.709L12.2669 7.97827L10.2609 8.45256L10.2363 8.47051L10.2646 8.50547L11.1684 8.5905L11.5551 8.61128H12.5014L14.2636 8.74261L14.724 9.04684L15 9.41909L14.9537 9.70253L14.2446 10.0634L13.2879 9.83669L11.055 9.30571L10.2892 9.11486H10.1833V9.17816L10.8215 9.80173L11.9909 10.8571L13.4553 12.2176L13.5299 12.5539L13.3418 12.8194L13.1433 12.7911L11.8566 11.8236L11.3603 11.388L10.2363 10.4423H10.1616V10.5415L10.4206 10.9204L11.7886 12.9753L11.8595 13.6055L11.7602 13.8105L11.4057 13.9343L11.0162 13.8634L10.2155 12.74L9.38922 11.475L8.72273 10.3412L8.64143 10.3875L8.24816 14.6211L8.06381 14.8375L7.63839 15L7.28388 14.7307L7.09575 14.2952L7.28388 13.4345L7.51077 12.3111L7.69512 11.4183L7.8615 10.3091L7.96077 9.94061L7.95415 9.91605L7.87285 9.92644L7.03619 11.0744L5.76372 12.793L4.7569 13.87L4.51583 13.9654L4.09798 13.7491L4.13674 13.3627L4.37025 13.0188L5.76372 11.2473L6.60416 10.1494L7.1468 9.51545L7.14302 9.42381H7.11088L3.40975 11.8255L2.75083 11.9105L2.46722 11.645L2.50219 11.2095L2.63644 11.0678L3.74914 10.3025L3.74536 10.3062L3.7463 10.31Z" fill="#D97757"/>
+-</svg>
+diff --git a/plugins/terminal/resources/icons/agents/claude-code_dark.svg b/plugins/terminal/resources/icons/agents/claude-code_dark.svg
+deleted file mode 100644
+index 74c77bdb37..0000000000
+--- a/plugins/terminal/resources/icons/agents/claude-code_dark.svg
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M3.7463 10.31L6.50111 8.76529L6.54744 8.63112L6.50111 8.55649H6.36687L5.90648 8.52814L4.33243 8.48563L2.96732 8.42894L1.64474 8.35808L1.31197 8.28722L1 7.87623L1.03214 7.67121L1.31197 7.4832L1.71281 7.51815L2.59862 7.57862L3.92781 7.67027L4.89209 7.72695L6.32055 7.87529H6.54744L6.57958 7.78364L6.50206 7.72695L6.44156 7.67027L5.06604 6.7387L3.57708 5.75422L2.79715 5.18734L2.37552 4.90012L2.16281 4.63085L2.07111 4.04319L2.45398 3.62181L2.96826 3.65677L3.09967 3.69173L3.62057 4.09232L4.73327 4.95303L6.18631 6.02254L6.39901 6.19922L6.4841 6.13875L6.4945 6.09623L6.39901 5.93656L5.60868 4.50898L4.76541 3.05682L4.3901 2.45499L4.29084 2.09407C4.25586 1.94574 4.23033 1.82103 4.23033 1.66892L4.66615 1.07747L4.90722 1L5.48862 1.07747L5.73347 1.29005L6.0946 2.1158L6.67979 3.41585L7.58735 5.18356L7.85299 5.70792L7.9948 6.19355L8.04774 6.34188H8.13944V6.25685L8.21413 5.26103L8.35215 4.03847L8.48639 2.46538L8.53272 2.02227L8.75204 1.49129L9.18786 1.20408L9.52819 1.36658L9.80802 1.76717L9.76926 2.02605L9.60288 3.1069L9.27672 4.79997L9.06401 5.93373H9.18786L9.32966 5.79201L9.9035 5.0305L10.8678 3.82589L11.2932 3.34782L11.7895 2.81968L12.1081 2.56836H12.7103L13.1537 3.22689L12.9552 3.90714L12.335 4.69321L11.8207 5.35929L11.0833 6.35133L10.6229 7.14496L10.6655 7.20826L10.7751 7.19787L12.4409 6.84357L13.3409 6.68106L14.4148 6.49683L14.9007 6.72358L14.9537 6.95411L14.7627 7.42556L13.6141 7.709L12.2669 7.97827L10.2609 8.45256L10.2363 8.47051L10.2646 8.50547L11.1684 8.5905L11.5551 8.61128H12.5014L14.2636 8.74261L14.724 9.04684L15 9.41909L14.9537 9.70253L14.2446 10.0634L13.2879 9.83669L11.055 9.30571L10.2892 9.11486H10.1833V9.17816L10.8215 9.80173L11.9909 10.8571L13.4553 12.2176L13.5299 12.5539L13.3418 12.8194L13.1433 12.7911L11.8566 11.8236L11.3603 11.388L10.2363 10.4423H10.1616V10.5415L10.4206 10.9204L11.7886 12.9753L11.8595 13.6055L11.7602 13.8105L11.4057 13.9343L11.0162 13.8634L10.2155 12.74L9.38922 11.475L8.72273 10.3412L8.64143 10.3875L8.24816 14.6211L8.06381 14.8375L7.63839 15L7.28388 14.7307L7.09575 14.2952L7.28388 13.4345L7.51077 12.3111L7.69512 11.4183L7.8615 10.3091L7.96077 9.94061L7.95415 9.91605L7.87285 9.92644L7.03619 11.0744L5.76372 12.793L4.7569 13.87L4.51583 13.9654L4.09798 13.7491L4.13674 13.3627L4.37025 13.0188L5.76372 11.2473L6.60416 10.1494L7.1468 9.51545L7.14302 9.42381H7.11088L3.40975 11.8255L2.75083 11.9105L2.46722 11.645L2.50219 11.2095L2.63644 11.0678L3.74914 10.3025L3.74536 10.3062L3.7463 10.31Z" fill="#D97757"/>
+-</svg>
+diff --git a/plugins/terminal/resources/icons/agents/codex.svg b/plugins/terminal/resources/icons/agents/codex.svg
+deleted file mode 100644
+index eb12fb2efc..0000000000
+--- a/plugins/terminal/resources/icons/agents/codex.svg
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M6.36963 6.11239V4.79425C6.36963 4.68323 6.4113 4.59995 6.50837 4.54449L9.15859 3.01826C9.51933 2.81014 9.94948 2.71307 10.3934 2.71307C12.0584 2.71307 13.113 4.00347 13.113 5.37705C13.113 5.47415 13.113 5.58517 13.0991 5.69618L10.3518 4.08664C10.1853 3.98954 10.0187 3.98954 9.85225 4.08664L6.36963 6.11239ZM12.5579 11.2462V8.09649C12.5579 7.90217 12.4746 7.76345 12.3081 7.66634L8.82552 5.6406L9.96327 4.98843C10.0604 4.93299 10.1437 4.93299 10.2408 4.98843L12.8909 6.51468C13.6541 6.95874 14.1674 7.90217 14.1674 8.81789C14.1674 9.87236 13.5431 10.8438 12.5579 11.2462ZM5.55101 8.4712L4.41326 7.80523C4.31618 7.74977 4.27451 7.66649 4.27451 7.55548V4.50299C4.27451 3.01838 5.41226 1.89442 6.95243 1.89442C7.53526 1.89442 8.07627 2.08874 8.53426 2.43558L5.80088 4.01741C5.63443 4.11449 5.55115 4.25323 5.55115 4.44753L5.55101 8.4712ZM7.99999 9.88641L6.36963 8.97069V7.02826L7.99999 6.11253L9.63023 7.02826V8.97069L7.99999 9.88641ZM9.04754 14.1045C8.46474 14.1045 7.92373 13.9102 7.46574 13.5633L10.1991 11.9815C10.3656 11.8845 10.4488 11.7457 10.4488 11.5514V7.52763L11.6005 8.19359C11.6976 8.24903 11.7393 8.33231 11.7393 8.44332V11.4958C11.7393 12.9804 10.5876 14.1045 9.04754 14.1045ZM5.75913 11.0104L3.10891 9.48412C2.34572 9.04006 1.83241 8.09663 1.83241 7.18091C1.83241 6.11253 2.47068 5.15517 3.45575 4.75275V7.91625C3.45575 8.11054 3.53906 8.24929 3.7055 8.34636L7.17434 10.3582L6.03659 11.0104C5.93951 11.0658 5.8562 11.0658 5.75913 11.0104ZM5.60659 13.2859C4.03869 13.2859 2.88703 12.1065 2.88703 10.6496C2.88703 10.5386 2.90094 10.4276 2.91473 10.3166L5.64811 11.8984C5.81456 11.9955 5.98115 11.9955 6.1476 11.8984L9.63023 9.88656V11.2047C9.63023 11.3157 9.58859 11.399 9.49148 11.4544L6.8413 12.9807C6.48053 13.1888 6.05053 13.2859 5.60659 13.2859ZM9.04754 14.9369C10.7265 14.9369 12.1278 13.7437 12.447 12.1619C14.001 11.7595 15 10.3026 15 8.81804C15 7.84673 14.5838 6.9033 13.8345 6.2234C13.9039 5.932 13.9455 5.6406 13.9455 5.34934C13.9455 3.36524 12.336 1.88051 10.4767 1.88051C10.1022 1.88051 9.74139 1.93594 9.38061 2.0609C8.75614 1.45036 7.89588 1.06189 6.95243 1.06189C5.27355 1.06189 3.87224 2.25508 3.55299 3.83688C1.99901 4.2393 1 5.69618 1 7.18077C1 8.15207 1.41621 9.0955 2.16548 9.7754C2.09611 10.0668 2.05447 10.3582 2.05447 10.6495C2.05447 12.6336 3.66401 14.1183 5.52328 14.1183C5.89784 14.1183 6.25861 14.0629 6.61939 13.9379C7.24371 14.5484 8.10397 14.9369 9.04754 14.9369Z" fill="#090909"/>
+-</svg>
+diff --git a/plugins/terminal/resources/icons/agents/codex_dark.svg b/plugins/terminal/resources/icons/agents/codex_dark.svg
+deleted file mode 100644
+index 239f535cf1..0000000000
+--- a/plugins/terminal/resources/icons/agents/codex_dark.svg
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M6.36963 6.11239V4.79425C6.36963 4.68323 6.4113 4.59995 6.50837 4.54449L9.15859 3.01826C9.51933 2.81014 9.94948 2.71307 10.3934 2.71307C12.0584 2.71307 13.113 4.00347 13.113 5.37705C13.113 5.47415 13.113 5.58517 13.0991 5.69618L10.3518 4.08664C10.1853 3.98954 10.0187 3.98954 9.85225 4.08664L6.36963 6.11239ZM12.5579 11.2462V8.09649C12.5579 7.90217 12.4746 7.76345 12.3081 7.66634L8.82552 5.6406L9.96327 4.98843C10.0604 4.93299 10.1437 4.93299 10.2408 4.98843L12.8909 6.51468C13.6541 6.95874 14.1674 7.90217 14.1674 8.81789C14.1674 9.87236 13.5431 10.8438 12.5579 11.2462ZM5.55101 8.4712L4.41326 7.80523C4.31618 7.74977 4.27451 7.66649 4.27451 7.55548V4.50299C4.27451 3.01838 5.41226 1.89442 6.95243 1.89442C7.53526 1.89442 8.07627 2.08874 8.53426 2.43558L5.80088 4.01741C5.63443 4.11449 5.55115 4.25323 5.55115 4.44753L5.55101 8.4712ZM7.99999 9.88641L6.36963 8.97069V7.02826L7.99999 6.11253L9.63023 7.02826V8.97069L7.99999 9.88641ZM9.04754 14.1045C8.46474 14.1045 7.92373 13.9102 7.46574 13.5633L10.1991 11.9815C10.3656 11.8845 10.4488 11.7457 10.4488 11.5514V7.52763L11.6005 8.19359C11.6976 8.24903 11.7393 8.33231 11.7393 8.44332V11.4958C11.7393 12.9804 10.5876 14.1045 9.04754 14.1045ZM5.75913 11.0104L3.10891 9.48412C2.34572 9.04006 1.83241 8.09663 1.83241 7.18091C1.83241 6.11253 2.47068 5.15517 3.45575 4.75275V7.91625C3.45575 8.11054 3.53906 8.24929 3.7055 8.34636L7.17434 10.3582L6.03659 11.0104C5.93951 11.0658 5.8562 11.0658 5.75913 11.0104ZM5.60659 13.2859C4.03869 13.2859 2.88703 12.1065 2.88703 10.6496C2.88703 10.5386 2.90094 10.4276 2.91473 10.3166L5.64811 11.8984C5.81456 11.9955 5.98115 11.9955 6.1476 11.8984L9.63023 9.88656V11.2047C9.63023 11.3157 9.58859 11.399 9.49148 11.4544L6.8413 12.9807C6.48053 13.1888 6.05053 13.2859 5.60659 13.2859ZM9.04754 14.9369C10.7265 14.9369 12.1278 13.7437 12.447 12.1619C14.001 11.7595 15 10.3026 15 8.81804C15 7.84673 14.5838 6.9033 13.8345 6.2234C13.9039 5.932 13.9455 5.6406 13.9455 5.34934C13.9455 3.36524 12.336 1.88051 10.4767 1.88051C10.1022 1.88051 9.74139 1.93594 9.38061 2.0609C8.75614 1.45036 7.89588 1.06189 6.95243 1.06189C5.27355 1.06189 3.87224 2.25508 3.55299 3.83688C1.99901 4.2393 1 5.69618 1 7.18077C1 8.15207 1.41621 9.0955 2.16548 9.7754C2.09611 10.0668 2.05447 10.3582 2.05447 10.6495C2.05447 12.6336 3.66401 14.1183 5.52328 14.1183C5.89784 14.1183 6.25861 14.0629 6.61939 13.9379C7.24371 14.5484 8.10397 14.9369 9.04754 14.9369Z" fill="#E0E1E4"/>
+-</svg>
+diff --git a/plugins/terminal/resources/icons/agents/junie.svg b/plugins/terminal/resources/icons/agents/junie.svg
+deleted file mode 100644
+index 3c218426cf..0000000000
+--- a/plugins/terminal/resources/icons/agents/junie.svg
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M15 5.66988V6.44775C15 11.8922 12.6657 14.9995 6.44482 14.9995H5.66667V10.3328H6.44482C9.16617 10.3328 10.3353 9.16808 10.3353 6.44405V5.66988H15Z" fill="#48E054"/>
+-<path d="M5.66667 10.3328H1V5.66618H5.66667V10.3328Z" fill="#48E054"/>
+-<path d="M10.3353 5.66988H10.3313L10.3353 5.66618V5.66988Z" fill="#48E054"/>
+-<path d="M10.3333 5.66618H5.66667V0.999512H10.3333V5.66618Z" fill="#48E054"/>
+-</svg>
+diff --git a/plugins/terminal/resources/icons/agents/junie_dark.svg b/plugins/terminal/resources/icons/agents/junie_dark.svg
+deleted file mode 100644
+index 3c218426cf..0000000000
+--- a/plugins/terminal/resources/icons/agents/junie_dark.svg
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<!-- Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+-<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+-<path d="M15 5.66988V6.44775C15 11.8922 12.6657 14.9995 6.44482 14.9995H5.66667V10.3328H6.44482C9.16617 10.3328 10.3353 9.16808 10.3353 6.44405V5.66988H15Z" fill="#48E054"/>
+-<path d="M5.66667 10.3328H1V5.66618H5.66667V10.3328Z" fill="#48E054"/>
+-<path d="M10.3353 5.66988H10.3313L10.3353 5.66618V5.66988Z" fill="#48E054"/>
+-<path d="M10.3333 5.66618H5.66667V0.999512H10.3333V5.66618Z" fill="#48E054"/>
+-</svg>
+diff --git a/plugins/terminal/resources/messages/TerminalBundle.properties b/plugins/terminal/resources/messages/TerminalBundle.properties
+index 464668a137..c0db734915 100644
+--- a/plugins/terminal/resources/messages/TerminalBundle.properties
++++ b/plugins/terminal/resources/messages/TerminalBundle.properties
+@@ -1,3 +1,4 @@
++# Changed for Ratchet IDE by jonnyzzz.com, 2026
+ action.Terminal.SendShortcut.text=Send Shortcut to Terminal
+ action.Terminal.SendShortcut.detailed.text=Send {0} to Terminal
+ action.Terminal.NewTab.text=New Tab
+@@ -34,15 +35,8 @@ action.Terminal.SmartCommandExecution.Debug.text=Debug Highlighted Command Using
+ action.Terminal.SmartCommandExecution.Debug.description=Performs the highlighted action using the relevant IDE feature under debugger
+ action.RenameSession.newSessionName.label=Session name:
+ action.TerminalNewPredefinedSession.text=New Predefined Session
+-action.Terminal.AiAgents.LaunchJunieCli.text=Launch Junie CLI
+-action.Terminal.AiAgents.LaunchJunieCli.description=Launch the Junie CLI agent in a new terminal session
+ action.Terminal.ToggleEmulatorBadge.text=Show Terminal Emulator Badge
+ action.Terminal.ToggleEmulatorBadge.description=Show or hide the Ghostty/JediTerm badge in the terminal tool window header
+-terminal.aiAgents.claudeCode.displayName=Claude Code
+-terminal.aiAgents.codex.displayName=Codex
+-terminal.aiAgents.junie.displayName=Junie
+-terminal.aiAgents.junie.installActionText=Install Junie CLI
+-terminal.aiAgents.junie.secondaryText=by JetBrains
+ action.Terminal.Find.text=Find
+ action.Terminal.Find.GoToAction.text=Find (Terminal)
+ action.Terminal.ClearBuffer.text=Clear Terminal
+@@ -251,8 +245,6 @@ exp.terminal.switch.notification.content=The Terminal engine is now set to Rewor
+   You can configure it in Settings | Tools | Terminal.
+ exp.terminal.switch.notification.open.settings=Open terminal settings
+ exp.terminal.switch.notification.learn.more=Learn more
+-agent.workbench.promotion.install.action=Install
+-agent.workbench.promotion.banner.text=Try Agent Workbench \u2014 a dedicated workspace for your AI coding sessions.
+ 
+ port.forwarding.application.is.listening=Your application is listening on ports:
+ port.forwarding.forwarded.to.label=forwarded to
+diff --git a/plugins/terminal/src/com/intellij/terminal/icons/TerminalIcons.java b/plugins/terminal/src/com/intellij/terminal/icons/TerminalIcons.java
+index 081d010cbc..b4ea1b5924 100644
+--- a/plugins/terminal/src/com/intellij/terminal/icons/TerminalIcons.java
++++ b/plugins/terminal/src/com/intellij/terminal/icons/TerminalIcons.java
+@@ -1,4 +1,5 @@
+ // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ package com.intellij.terminal.icons;
+ 
+ import com.intellij.ui.IconManager;
+@@ -18,12 +19,6 @@ public final class TerminalIcons {
+     return IconManager.getInstance().loadRasterizedIcon(path, expUIPath, TerminalIcons.class.getClassLoader(), cacheKey, flags);
+   }
+ 
+-  public static final class Agents {
+-    /** 16x16 */ public static final @NotNull Icon ClaudeCode = load("icons/agents/claude-code.svg", 1122203032, 2);
+-    /** 16x16 */ public static final @NotNull Icon Codex = load("icons/agents/codex.svg", 588760173, 2);
+-    /** 16x16 */ public static final @NotNull Icon Junie = load("icons/agents/junie.svg", -904787049, 2);
+-  }
+-
+   /** 16x16 */ public static final @NotNull Icon Command = load("icons/command.svg", 957086477, 2);
+   /** 13x13 */ public static final @NotNull Icon OpenTerminal_13x13 = load("icons/expui/toolwindow/terminal.svg", "icons/OpenTerminal_13x13.svg", 1939257758, 2);
+   /** 16x16 */ public static final @NotNull Icon Option = load("icons/option.svg", -1363443188, 2);
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/TerminalIcons.java b/plugins/terminal/src/org/jetbrains/plugins/terminal/TerminalIcons.java
+index f5ca9dfe47..75dcd731a7 100644
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/TerminalIcons.java
++++ b/plugins/terminal/src/org/jetbrains/plugins/terminal/TerminalIcons.java
+@@ -1,4 +1,5 @@
+ // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ package org.jetbrains.plugins.terminal;
+ 
+ import com.intellij.ui.IconManager;
+@@ -18,12 +19,6 @@ public final class TerminalIcons {
+     return IconManager.getInstance().loadRasterizedIcon(path, expUIPath, TerminalIcons.class.getClassLoader(), cacheKey, flags);
+   }
+ 
+-  public static final class Agents {
+-    /** 16x16 */ public static final @NotNull Icon ClaudeCode = load("icons/agents/claude-code.svg", 1122203032, 2);
+-    /** 16x16 */ public static final @NotNull Icon Codex = load("icons/agents/codex.svg", 588760173, 2);
+-    /** 16x16 */ public static final @NotNull Icon Junie = load("icons/agents/junie.svg", -904787049, 2);
+-  }
+-
+   /** 16x16 */ public static final @NotNull Icon Command = load("icons/command.svg", 957086477, 2);
+   /** 13x13 */ public static final @NotNull Icon OpenTerminal_13x13 = load("icons/expui/toolwindow/terminal.svg", "icons/OpenTerminal_13x13.svg", 1939257758, 2);
+   /** 16x16 */ public static final @NotNull Icon Option = load("icons/option.svg", -1363443188, 2);
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgent.kt b/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgent.kt
+deleted file mode 100644
+index 4dd27d336e..0000000000
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgent.kt
++++ /dev/null
+@@ -1,99 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package org.jetbrains.plugins.terminal.agent
+-
+-import com.intellij.openapi.extensions.ExtensionPointName
+-import com.intellij.openapi.util.NlsActions
+-import com.intellij.platform.eel.EelOsFamily
+-import kotlinx.serialization.Serializable
+-import org.jetbrains.annotations.ApiStatus
+-import javax.swing.Icon
+-
+-private val DEFAULT_WINDOWS_EXECUTABLE_EXTENSIONS: List<String> = listOf("exe", "bat", "cmd", "ps1")
+-
+-@ApiStatus.Internal
+-interface TerminalAgent {
+-  @Serializable
+-  @JvmInline
+-  value class AgentKey(val key: String)
+-
+-  val agentKey: AgentKey
+-  val displayName: @NlsActions.ActionText String
+-  val installActionText: @NlsActions.ActionText String?
+-    get() = null
+-  val secondaryText: String?
+-    get() = null
+-  val showsNewBadge: Boolean
+-    get() = false
+-
+-  val binaryName: String
+-  /**
+-   * Ordered directories to probe after PATH lookup.
+-   * Use the `$HOME` marker for home-relative entries (for example, `$HOME/.local/bin`
+-   * or `$HOME\AppData\Roaming\npm`). Entries without `$HOME` are treated as absolute paths.
+-   */
+-  val posixKnownLocationCandidates: List<String>
+-    get() = emptyList()
+-
+-  /**
+-   * Ordered directories to probe after PATH lookup.
+-   * Use the `$HOME` marker for home-relative entries (for example, `$HOME/.local/bin`
+-   * or `$HOME\AppData\Roaming\npm`). Entries without `$HOME` are treated as absolute paths.
+-   */
+-  val windowsKnownLocationCandidates: List<String>
+-    get() = emptyList()
+-
+-  /**
+-   * Ordered executable extensions to probe on Windows for both PATH lookup and known-location lookup.
+-   */
+-  val windowsExecutableExtensions: List<String>
+-    get() = DEFAULT_WINDOWS_EXECUTABLE_EXTENSIONS
+-  val installCommandUnix: List<String>?
+-    get() = null
+-  val installCommandWindows: List<String>?
+-    get() = null
+-
+-  val icon: Icon?
+-  val showIconInTab: Boolean get() = true
+-
+-  fun getInstallCommand(osFamily: EelOsFamily): List<String>? {
+-    return when (osFamily) {
+-      EelOsFamily.Windows -> installCommandWindows
+-      EelOsFamily.Posix -> installCommandUnix
+-    }
+-  }
+-
+-  companion object {
+-    @JvmStatic
+-    fun getAllProviders(): List<TerminalAgentProvider> = TerminalAgentProvider.EP_NAME.extensionList
+-
+-    @JvmStatic
+-    fun getAllTerminalAgents(): List<TerminalAgent> = flattenProviders(getAllProviders())
+-
+-    @JvmStatic
+-    fun findByKey(agentKey: AgentKey?): TerminalAgent? {
+-      return agentKey?.let { key -> getAllTerminalAgents().firstOrNull { it.agentKey == key } }
+-    }
+-
+-    @JvmStatic
+-    fun flattenProviders(providers: List<TerminalAgentProvider>): List<TerminalAgent> {
+-      val uniqueAgents = LinkedHashMap<AgentKey, TerminalAgent>()
+-      for (provider in providers) {
+-        for (nextAgent in provider.getTerminalAgents()) {
+-          uniqueAgents.putIfAbsent(nextAgent.agentKey, nextAgent)
+-        }
+-      }
+-      return uniqueAgents.values.toList()
+-    }
+-  }
+-}
+-
+-@ApiStatus.Internal
+-interface TerminalAgentProvider {
+-  fun getTerminalAgents(): List<TerminalAgent>
+-
+-  companion object {
+-    val EP_NAME: ExtensionPointName<TerminalAgentProvider> = ExtensionPointName.create(
+-      "org.jetbrains.plugins.terminal.terminalAgentProvider"
+-    )
+-  }
+-}
+\ No newline at end of file
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgentResolver.kt b/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgentResolver.kt
+deleted file mode 100644
+index 0eba94993b..0000000000
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/TerminalAgentResolver.kt
++++ /dev/null
+@@ -1,205 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package org.jetbrains.plugins.terminal.agent
+-
+-import com.intellij.openapi.application.ex.ApplicationInfoEx
+-import com.intellij.openapi.diagnostic.thisLogger
+-import com.intellij.openapi.project.Project
+-import com.intellij.platform.eel.EelApi
+-import com.intellij.platform.eel.EelDescriptor
+-import com.intellij.platform.eel.EelOsFamily
+-import com.intellij.platform.eel.fs.EelFileInfo
+-import com.intellij.platform.eel.fs.EelFileSystemApi
+-import com.intellij.platform.eel.fs.listDirectoryWithAttrs
+-import com.intellij.platform.eel.getOrNull
+-import com.intellij.platform.eel.path.EelPath
+-import com.intellij.platform.eel.provider.LocalEelDescriptor
+-import com.intellij.platform.eel.provider.getEelDescriptor
+-import com.intellij.platform.eel.provider.toEelApi
+-import com.intellij.platform.ide.productMode.IdeProductMode
+-import com.intellij.platform.util.annotations.paths.OsPath
+-import com.intellij.util.PathUtil
+-import kotlinx.coroutines.Deferred
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.async
+-import kotlinx.coroutines.awaitAll
+-import kotlinx.coroutines.coroutineScope
+-import kotlinx.coroutines.withContext
+-import org.jetbrains.annotations.ApiStatus
+-import org.jetbrains.annotations.TestOnly
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAgentLaunchSpecDto
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAgentMode
+-import org.jetbrains.plugins.terminal.agent.rpc.TerminalAvailableAgentDto
+-
+-@ApiStatus.Internal
+-object TerminalAgentResolver {
+-  suspend fun listAvailableAgents(project: Project): List<TerminalAvailableAgentDto> {
+-    val eelDescriptor = project.getEelDescriptor()
+-    if (!isAgentsResolutionAvailable(eelDescriptor)) return emptyList()
+-
+-    val eelApi = eelDescriptor.toEelApi()
+-    return coroutineScope {
+-      withContext(Dispatchers.IO) {
+-        // Resolve each agent in parallel because checking sequentially can be slow for remote environments with big latency.
+-        TerminalAgent.getAllTerminalAgents().map { agent ->
+-          async {
+-            getAvailableAgent(agent, eelApi)
+-          }
+-        }.awaitAll().filterNotNull()
+-      }
+-    }
+-  }
+-
+-  private suspend fun getAvailableAgent(agent: TerminalAgent, eelApi: EelApi): TerminalAvailableAgentDto? {
+-    return when {
+-      findBinaryPath(agent, eelApi) != null -> {
+-        TerminalAvailableAgentDto(agent.agentKey, TerminalAgentMode.RUN)
+-      }
+-      ApplicationInfoEx.getInstanceEx().isVendorJetBrains && agent.getInstallCommand(eelApi.descriptor.osFamily) != null -> {
+-        TerminalAvailableAgentDto(agent.agentKey, TerminalAgentMode.INSTALL_AND_RUN)
+-      }
+-      else -> null
+-    }
+-  }
+-
+-  suspend fun resolveLaunchSpec(project: Project, agentKey: TerminalAgent.AgentKey): TerminalAgentLaunchSpecDto? {
+-    val eelDescriptor = project.getEelDescriptor()
+-    if (!isAgentsResolutionAvailable(eelDescriptor)) return null
+-
+-    val agent = TerminalAgent.findByKey(agentKey) ?: return null
+-    val binaryPath = findBinaryPath(agent, eelDescriptor.toEelApi())
+-    if (binaryPath != null) {
+-      return TerminalAgentLaunchSpecDto(command = listOf(binaryPath), mode = TerminalAgentMode.RUN)
+-    }
+-
+-    val installCommand = agent.getInstallCommand(eelDescriptor.osFamily) ?: return null
+-    return TerminalAgentLaunchSpecDto(command = installCommand, mode = TerminalAgentMode.INSTALL_AND_RUN)
+-  }
+-
+-  private fun isAgentsResolutionAvailable(eelDescriptor: EelDescriptor): Boolean {
+-    // Allow only for the local env and RemDev scenario at the moment.
+-    // WSL and Docker require special handling, so they are postponed.
+-    return eelDescriptor is LocalEelDescriptor || IdeProductMode.isFrontend
+-  }
+-
+-  suspend fun findBinaryPath(
+-    terminalAgent: TerminalAgent,
+-    eelApi: EelApi,
+-  ): @OsPath String? {
+-    return withContext(Dispatchers.IO) {
+-      when (eelApi.descriptor.osFamily) {
+-        EelOsFamily.Windows -> findWindowsBinaryPath(terminalAgent, eelApi)
+-        EelOsFamily.Posix -> findPosixBinaryPath(terminalAgent, eelApi)
+-      }
+-    }
+-  }
+-
+-  private suspend fun findPosixBinaryPath(
+-    terminalAgent: TerminalAgent,
+-    eelApi: EelApi,
+-  ): String? = coroutineScope {
+-    // Launch PATH and known-location lookups in parallel because checking sequentially can be slow for remote environments with big latency.
+-    val pathLookup: Deferred<EelPath?> = async {
+-      eelApi.exec.findExeFilesInPath(terminalAgent.binaryName).firstOrNull()
+-    }
+-    val knownLocationLookups: List<Deferred<EelPath?>> = terminalAgent.posixKnownLocationCandidates.map { candidate ->
+-      async {
+-        findExistingBinaryPath(eelApi, terminalAgent.binaryName, candidate)
+-      }
+-    }
+-    (listOf(pathLookup) + knownLocationLookups).awaitAll().firstNotNullOfOrNull { it }?.toString()
+-  }
+-
+-  private suspend fun findWindowsBinaryPath(
+-    terminalAgent: TerminalAgent,
+-    eelApi: EelApi,
+-  ): String? = coroutineScope {
+-    // Launch PATH and known-location lookups in parallel because checking sequentially can be slow for remote environments with big latency.
+-    val pathLookup: Deferred<EelPath?> = async {
+-      // Returned list should contain files with extensions as well
+-      val paths = eelApi.exec.findExeFilesInPath(terminalAgent.binaryName)
+-      terminalAgent.windowsExecutableExtensions.firstNotNullOfOrNull { extension ->
+-        paths.findPathWithExtension(extension)
+-      }
+-    }
+-    val knownLocationLookups: List<Deferred<EelPath?>> = terminalAgent.windowsKnownLocationCandidates.map { location ->
+-      async {
+-        findExistingPathWithExtension(eelApi, terminalAgent.binaryName, location, terminalAgent.windowsExecutableExtensions)
+-      }
+-    }
+-    (listOf(pathLookup) + knownLocationLookups).awaitAll().firstNotNullOfOrNull { it }?.toString()
+-  }
+-
+-  private suspend fun findExistingPathWithExtension(
+-    eelApi: EelApi,
+-    binaryName: String,
+-    location: String,
+-    possibleExtensions: List<String>,
+-  ): EelPath? {
+-    check(eelApi.descriptor.osFamily == EelOsFamily.Windows) { "Only for Windows: assumes that file system is case-insensitive" }
+-
+-    val locationPath = resolveKnownLocationCandidate(location, eelApi) ?: return null
+-    val paths: List<EelPath> = eelApi.fs.listDirectoryWithAttrs(locationPath).resolveAndFollow().eelIt()
+-      .getOrNull()
+-      .orEmpty()
+-      .mapNotNull { (fileName, fileInfo) ->
+-        val extension = PathUtil.getFileExtension(fileName)
+-        val fileNameWithoutExt = if (extension != null) fileName.removeSuffix(".$extension") else fileName
+-        if (fileNameWithoutExt.equals(binaryName, ignoreCase = true) && fileInfo.type is EelFileInfo.Type.Regular) {
+-          locationPath.resolve(fileName)
+-        }
+-        else null
+-      }
+-    return possibleExtensions.firstNotNullOfOrNull { extension ->
+-      paths.findPathWithExtension(extension)
+-    }
+-  }
+-
+-  private fun List<EelPath>.findPathWithExtension(extension: String): EelPath? {
+-    return find { path ->
+-      val pathExt = PathUtil.getFileExtension(path.fileName)
+-      pathExt != null && pathExt.equals(extension, ignoreCase = true)
+-    }
+-  }
+-
+-  private suspend fun findExistingBinaryPath(
+-    eelApi: EelApi,
+-    binaryName: String,
+-    location: String,
+-    extension: String? = null,
+-  ): EelPath? {
+-    val folder = resolveKnownLocationCandidate(location, eelApi) ?: return null
+-    val name = if (extension != null) "$binaryName.$extension" else binaryName
+-    val path = folder.resolve(name)
+-    return if (eelApi.fs.isRegularFile(path)) path else null
+-  }
+-
+-  private fun resolveKnownLocationCandidate(candidate: String, eelApi: EelApi): EelPath? {
+-    return if (candidate.startsWith(HOME_MARKER)) {
+-      val homeRelative = candidate.removePrefix(HOME_MARKER).removePrefix("/").removeSuffix("\\")
+-      eelApi.fs.user.home.resolve(homeRelative)
+-    }
+-    else {
+-      runCatching {
+-        EelPath.parse(candidate, eelApi.descriptor)
+-      }.getOrElse { error ->
+-        thisLogger().error("Parsing candidate path: $candidate", error)
+-        null
+-      }
+-    }
+-  }
+-
+-  private suspend fun EelFileSystemApi.isRegularFile(path: EelPath): Boolean {
+-    return stat(path, EelFileSystemApi.SymlinkPolicy.RESOLVE_AND_FOLLOW).getOrNull()?.type is EelFileInfo.Type.Regular
+-  }
+-
+-  private const val HOME_MARKER: String = $$"$HOME"
+-}
+-
+-@ApiStatus.Internal
+-@TestOnly
+-suspend fun findTerminalAgentBinaryPath(
+-  terminalAgent: TerminalAgent,
+-  eelApi: EelApi,
+-): String? {
+-  return TerminalAgentResolver.findBinaryPath(terminalAgent, eelApi)
+-}
+diff --git a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/rpc/TerminalAgentsApi.kt b/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/rpc/TerminalAgentsApi.kt
+deleted file mode 100644
+index ff52330542..0000000000
+--- a/plugins/terminal/src/org/jetbrains/plugins/terminal/agent/rpc/TerminalAgentsApi.kt
++++ /dev/null
+@@ -1,27 +0,0 @@
+-// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+-package org.jetbrains.plugins.terminal.agent.rpc
+-
+-import kotlinx.serialization.Serializable
+-import org.jetbrains.annotations.ApiStatus
+-import org.jetbrains.plugins.terminal.agent.TerminalAgent
+-
+-@ApiStatus.Internal
+-@Serializable
+-enum class TerminalAgentMode {
+-  RUN,
+-  INSTALL_AND_RUN,
+-}
+-
+-@ApiStatus.Internal
+-@Serializable
+-data class TerminalAvailableAgentDto(
+-  val agentKey: TerminalAgent.AgentKey,
+-  val mode: TerminalAgentMode,
+-)
+-
+-@ApiStatus.Internal
+-@Serializable
+-data class TerminalAgentLaunchSpecDto(
+-  val command: List<String>,
+-  val mode: TerminalAgentMode,
+-)

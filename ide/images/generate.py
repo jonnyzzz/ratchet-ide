@@ -86,7 +86,7 @@ def main():
         # Who made what: the platform and the language are the work of others, and open source
         splash = ("<div style='position:absolute;inset:0;background:#17212b'></div>" + placed(96, "left:44px;top:28px") +
                   "<div style='position:absolute;left:52px;top:136px;color:#fff;font-size:48px;font-weight:700;letter-spacing:-1.500px'>Ratchet IDE</div>"
-                  "<div style='position:absolute;left:54px;top:202px;color:#b9c6d2;font-size:18px;line-height:1.450'>An unofficial IDE for Rattle, AnTT and Blood<br>by jonnyzzz.com · ratchet-ide.dev</div>"
+                  "<div style='position:absolute;left:54px;top:202px;color:#b9c6d2;font-size:18px;line-height:1.450'>An unofficial IntelliJ-based IDE for Rattle, AnTT and Blood<br><b style='color:#fff'>No AI inside</b> · by jonnyzzz.com · ratchet-ide.dev</div>"
                   "<div style='position:absolute;left:54px;right:54px;top:274px;border-top:1px solid #3a4a59;padding-top:14px;color:#b9c6d2;font-size:15px;line-height:1.500'>"
                   "Built on the open-source IntelliJ Community by JetBrains<br><span style='color:#6cb8ea'>github.com/JetBrains/intellij-community</span><br>"
                   "Rattle by Anthropic and Blood by Anomaly are open-source languages<br><span style='color:#6cb8ea'>github.com/anthropics/rattle · github.com/anomalyco/blood</span></div>")

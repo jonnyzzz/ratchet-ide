@@ -14,6 +14,9 @@ Apache License 2.0. Eugene Petrenko, jonnyzzz.com, has changed it in 2026. Every
 Changed in this IDE are:
 
 - META-INF/plugin.xml and META-INF/terminal.xml of the plugin "terminal": without a trained model and a database of commands
+- The plugin "terminal", also in intellij.terminal.frontend.xml, TerminalBundle.properties and the classes TerminalIcons: without the code and the logos for
+  starting AI agents
+- intellij.platform.lang.impl.xml: without the settings page that recommends an AI plugin
 - The classes StatisticsJobsScheduler and StatisticsUploadAssistant: they send no statistics to JetBrains
 - presentation/res/logo.svg, in the report about indexing: our logo
 

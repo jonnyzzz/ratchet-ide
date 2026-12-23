@@ -1,0 +1,24 @@
+Ratchet IDE has no AI inside. Without a plugin for AI completion, the page Settings | Editor | Code Completion | Inline only recommends to install
+JetBrains AI Assistant. So the page is left out.
+
+diff --git a/platform/lang-impl/resources/intellij.platform.lang.impl.xml b/platform/lang-impl/resources/intellij.platform.lang.impl.xml
+index 83fa6090f4..c8487c9be9 100644
+--- a/platform/lang-impl/resources/intellij.platform.lang.impl.xml
++++ b/platform/lang-impl/resources/intellij.platform.lang.impl.xml
+@@ -1,4 +1,5 @@
+ <idea-plugin visibility="public" xmlns:xi="http://www.w3.org/2001/XInclude">
++  <!-- Changed for Ratchet IDE by jonnyzzz.com, 2026 -->
+   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
+   <dependencies>
+     <module name="fleet.rhizomedb"/>
+@@ -1200,10 +1201,6 @@
+       id="editor.preferences.completion.popup"
+       key="title.code.completion.popup" bundle="messages.ApplicationBundle"
+     />
+-    <editorCompletionConfigurable
+-      instance="com.intellij.codeInsight.inline.completion.options.InlineCompletionConfigurable"
+-      id="editor.preferences.completion.inline"
+-      key="title.code.completion.inline" bundle="messages.ApplicationBundle"/>
+     <projectConfigurable instance="com.intellij.application.options.editor.AutoImportOptionsConfigurable"
+                          id="editor.preferences.import"
+                          parentId="preferences.editor"
