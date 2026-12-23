@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     name: Look for a new platform
-    if: github.repository == 'jonnyzzz/ij-rattle'
+    if: github.repository == 'jonnyzzz/ratchet-ide'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

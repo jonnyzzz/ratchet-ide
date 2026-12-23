@@ -2,19 +2,19 @@
 # Builds Ratchet IDE from source. See README.md.
 #
 #   ide/build.sh sources         gets the pinned sources and puts our product into them
-#   ide/build.sh plugins         builds our plugin and the Bazel plugin
+#   ide/build.sh plugins         gets our plugin and builds the Bazel plugin
 #   ide/build.sh dist [-D…]      builds the downloads, with options for the platform's build
 #   ide/build.sh all [-D…]       all of them
 #
 # RATCHET_IDE_WORK is the folder for the sources and the results, ide/.work by default. It needs about 60 GB.
-# RATTLE_VERSION is the version of the IDE and of our plugin in it, such as 1.143. It is 1.0 by default.
-# RATTLE_PLUGIN_ZIP is a built plugin to take, of that version. Without it, the plugin is built from this repository.
+# RATTLE_VERSION is the version of the IDE and of our plugin in it, such as 1.143. By default it is that of the plugin's newest release.
+# RATTLE_PLUGIN_ZIP is a built plugin to take, of that version. Without it, it is the released one from https://github.com/jonnyzzz/ij-rattle.
 set -euo pipefail
 # Bazel's Android rules fail if these lead to an SDK without content, as on GitHub's computers after "Make room". We build nothing for Android
 unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT
 
 ide="$(cd "$(dirname "$0")" && pwd)"
-repo="$(dirname "$ide")"
+plugin_repository=https://github.com/jonnyzzz/ij-rattle
 work="${RATCHET_IDE_WORK:-$ide/.work}"
 platform="$work/platform"
 bazel_plugin="$work/bazel-plugin"
@@ -23,7 +23,7 @@ overlay="$platform/rattle"
 property() { sed -n "s/^$1=//p" "$ide/versions.properties"; }
 # The build number is the platform's, so that plugins see which platform it is. Our version comes after it, only in the
 # application info, as in Android Studio: RCH-263.9005.84.1.143. See RatchetIdeProperties
-version="${RATTLE_VERSION:-1.0}"
+version="${RATTLE_VERSION:-$(curl -fsS -o /dev/null -w '%{redirect_url}' "$plugin_repository/releases/latest" | sed 's#.*/v##')}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "RATTLE_VERSION has to be like 1.143, and not $version" >&2; exit 2; }
 
 # Gets one commit of a repository, without its history
@@ -86,8 +86,8 @@ plugins() {
   mkdir -p "$overlay/plugins"
   local ours="${RATTLE_PLUGIN_ZIP:-}"
   if [ -z "$ours" ]; then
-    (cd "$repo" && ./gradlew --console=plain buildPlugin "-PpluginVersion=$version")
-    ours="$repo/build/distributions/ij-rattle-$version.zip"
+    ours="$work/ij-rattle-$version.zip"
+    curl -fsSL --retry 5 -o "$ours" "$plugin_repository/releases/download/v$version/ij-rattle-$version.zip"
   fi
   unzip -q "$ours" -d "$overlay/plugins"
   # What the Bazel plugin is compiled against, from the source of the platform

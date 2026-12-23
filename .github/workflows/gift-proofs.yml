@@ -29,7 +29,7 @@ jobs:
       # Side by side, as website/proofs/antt-project.json expects them
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ij-rattle
+          path: ratchet-ide
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: antt
       - name: Read the lines for the cards
-        run: python3 ij-rattle/website/gifts.py
+        run: python3 ratchet-ide/website/gifts.py
       - id: antt
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -58,10 +58,44 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/bin"
           cp target/release/antt target/release/antt-core "$GITHUB_WORKSPACE/bin/"
       - name: Check the proofs
-        working-directory: ij-rattle/website/proofs
+        working-directory: ratchet-ide/website/proofs
         env:
           ANTT_CACHE_DIR: ${{ runner.temp }}/antt
         # The second line checks everything again with AnTT's slow kernel, which is proved correct in part
         run: |
           "$GITHUB_WORKSPACE/bin/antt" check src
           "$GITHUB_WORKSPACE/bin/antt-core" "$ANTT_CACHE_DIR"
+
+  # The cards say "Read this proof in your IDE", and have the plugin's colors. The plugin's own test looks at both, here with the theorems of this repository
+  plugin:
+    name: Read the proofs with the plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ratchet-ide
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jonnyzzz/ij-rattle
+          path: ij-rattle
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: anthropics/rattle
+          ref: ${{ env.RATTLE_COMMIT }}
+          path: rattle
+          persist-credentials: false
+          sparse-checkout: antt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: |
+          rm -rf ij-rattle/website/proofs
+          mkdir -p ij-rattle/website
+          cp -R ratchet-ide/website/proofs ij-rattle/website/
+      - working-directory: ij-rattle
+        run: ./gradlew test --tests '*GiftsTest*' -PrattleSources=../rattle

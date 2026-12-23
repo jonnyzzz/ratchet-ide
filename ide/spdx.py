@@ -88,7 +88,7 @@ for file in files:
     main = document["packages"][0]
     if main["name"] != archive: sys.exit(f"{file.name}: the first package is {main['name']}")
     main |= {"licenseDeclared": BUILDS["licenseId"], "licenseConcluded": "NOASSERTION",
-             "downloadLocation": f"https://github.com/jonnyzzz/ij-rattle/releases/download/ide-v{VERSIONS['plugin']}/{archive}"}
+             "downloadLocation": f"https://github.com/jonnyzzz/ratchet-ide/releases/download/ide-v{VERSIONS['plugin']}/{archive}"}
     place = {}
     for item in document["files"] + document["packages"]:
         path = item.get("fileName", item.get("name", ""))
@@ -116,7 +116,7 @@ for file in files:
         elif name == "Java Chromium Embedded Framework" or name.startswith("cef_binary_"):
             package |= {"name": "JCEF" if name.startswith("Java") else "CEF and Chromium, in JCEF", "versionInfo": versions["jcefBuild"],
                         "downloadLocation": "NOASSERTION", "licenseDeclared": "BSD-3-Clause" if name.startswith("Java") else "NOASSERTION",
-                        "sourceInfo": "See ide/sources.txt in https://github.com/jonnyzzz/ij-rattle, and license/chromium-credits.html"}
+                        "sourceInfo": "See ide/sources.txt in https://github.com/jonnyzzz/ratchet-ide, and license/chromium-credits.html"}
         if all(package.get(key, "NOASSERTION") in ("NOASSERTION", "NONE") for key in ("licenseDeclared", "licenseConcluded")):
             if package["name"] not in UNNAMED: sys.exit(f"{file.name}: no license for {package['name']}. Find it out, and add it to UNNAMED")
             package["licenseDeclared"] = package["licenseConcluded"] = UNNAMED[package["name"]]

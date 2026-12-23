@@ -1,6 +1,7 @@
 name: Website
 
-# https://ratchet-ide.dev, from the folder website. A push to main only checks that it builds, and one to the branch website deploys it.
+# The website, from the folder website. A push to main only checks that it builds, and one to the branch website deploys it.
+# Until this repository has the domain ratchet-ide.dev, that is a preview, which search engines are asked to leave out.
 on:
   push:
     branches: [main, website]
@@ -8,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pages: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +31,14 @@ jobs:
         run: git merge-base --is-ancestor HEAD origin/main || { echo "::error::Only commits of main can be deployed"; exit 1; }
       - run: node --test website/gift-link.test.mjs
       - run: website/build.sh
+      - name: Keep a preview out of search engines
+        if: github.ref == 'refs/heads/website'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          domain=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.cname // ""')
+          echo "The domain: ${domain:-none, so this is a preview}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -n "$domain" ] || sed -i 's#<head>#<head>\n<meta name="robots" content="noindex">#' build/website/*.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: build/website

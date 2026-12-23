@@ -4,7 +4,7 @@
 -- picture: mirror
 -- by: your-github-name
 
--- The five lines above make the card. The pictures are dolls, globe, birds, mirror and stockings. The rules: https://github.com/jonnyzzz/ij-rattle/blob/main/website/proofs/README.md
+-- The five lines above make the card. The pictures are dolls, globe, birds, mirror and stockings. The rules: https://github.com/jonnyzzz/ratchet-ide/blob/main/website/proofs/README.md
 from std.Nat use zero, ℕ, ◌+◌
 from std.Path use refl, ◌≡◌
 

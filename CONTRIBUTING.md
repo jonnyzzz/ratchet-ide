@@ -1,10 +1,10 @@
-# Contributing to the Rattle and AnTT Plugin
+# Contributing to Ratchet IDE
 
-Contributions to the "Rattle and AnTT" plugin are welcome: fixes, features, tests and documentation.
+Contributions to Ratchet IDE and its website are welcome: fixes, features, tests and documentation.
 
 ## Before you start
 
-1. **Look for an issue** among the [open ones](https://github.com/jonnyzzz/ij-rattle/issues).
+1. **Look for an issue** among the [open ones](https://github.com/jonnyzzz/ratchet-ide/issues).
 2. **Open one first** for anything but a small change, and say what you plan to do. That avoids double work, and lets us
    agree on the approach early.
 3. **Fork the repository**, and make a branch from `main`.
@@ -17,18 +17,16 @@ Contributions to the "Rattle and AnTT" plugin are welcome: fixes, features, test
 - **Add tests.** A fix needs a test that fails without it. For a problem with a Rattle or AnTT file, use the smallest code
   that shows it.
 - **Keep to one change** in each pull request, and don't mix refactoring with features.
-- **Name the source and the license** of any code that you didn't write, also of examples for the tests, and add it to
-  [NOTICE.md](NOTICE.md).
-- **Run the checks** before you send it: `./gradlew check`. GitHub runs them too, along with the Plugin Verifier and the
-  parsers on all of Rattle's sources.
+- **Name the source and the license** of any code that you didn't write. [ide/LEGAL.md](ide/LEGAL.md) says what may go into the IDE.
+- **Run the checks** before you send it: `node --test service/worker.test.mjs website/gift-link.test.mjs` and `website/build.sh`. For the IDE,
+  [its README](ide/README.md#build-it) says how to build and check it.
 
-The [README](README.md#building) says how to build, run and test the plugin, and how to update a dependency and its checksum.
-[docs/development.md](docs/development.md) says how the code is organized, and which test to add to.
-The plugin uses only the IntelliJ Platform's own API, so that it works in every IDE, and needs JDK 21 to build.
+[docs/development.md](docs/development.md) says how things are organized, and what to mind.
+Changes to the language support for Rattle and AnTT go to [the plugin's repository](https://github.com/jonnyzzz/ij-rattle).
 
 ## Reporting a problem
 
-Please [open an issue](https://github.com/jonnyzzz/ij-rattle/issues/new) with:
+Please [open an issue](https://github.com/jonnyzzz/ratchet-ide/issues/new) with:
 
 - what you did, what you expected, and what happened instead
 - a small piece of `.rt` or `.antt` code that shows it. Issues are public, so leave out anything confidential
@@ -44,13 +42,13 @@ For a feature, say what you need it for, and not just how it should work.
 *Version 1.0, effective 2026-12-22*
 
 This Contributor License Agreement ("Agreement") covers all present and future
-Contributions You make to the "Rattle and AnTT" plugin. You need to accept it only once; it applies to
+Contributions You make to the "Ratchet IDE" project. You need to accept it only once; it applies to
 every Contribution You submit after acceptance.
 
 ### 1. Definitions
 
 "Contribution" means any original work of authorship intentionally submitted by You for
-inclusion in the "Rattle and AnTT" plugin. This includes patches, code, documentation, tests, scenarios,
+inclusion in the "Ratchet IDE" project. This includes patches, code, documentation, tests, scenarios,
 configuration, and other materials intentionally submitted for incorporation through
 project-managed channels (pull requests, issue trackers, code review comments, or other
 written or electronic communication). General discussion, bug reports, feature requests,
@@ -63,7 +61,7 @@ capacity. Section 6(d) says what applies if a company, employer, or other legal 
 or may own rights in a Contribution.
 
 "Project Owner" means Eugene Petrenko (@jonnyzzz, [jonnyzzz.com](https://jonnyzzz.com)), or a successor steward of the
-"Rattle and AnTT" plugin project that receives this Agreement and the rights granted under it by written
+"Ratchet IDE" project that receives this Agreement and the rights granted under it by written
 transfer. If stewardship of the project changes, the transfer will be announced publicly
 before new Contributions are accepted under this Agreement.
 
@@ -82,12 +80,12 @@ non-exclusive, worldwide, royalty-free license to review, reproduce, run, test, 
 modify, and prepare internal evaluation copies of that Contribution solely as reasonably
 necessary to evaluate, discuss, and decide whether to accept it.
 
-If the Project Owner accepts the Contribution for inclusion in the "Rattle and AnTT" plugin – whether as
+If the Project Owner accepts the Contribution for inclusion in the "Ratchet IDE" project – whether as
 submitted or in modified form, and whether by merge, squash, cherry-pick, direct commit,
 or other incorporation into the repository or released materials – You assign to the
 Project Owner, to the maximum extent permitted by applicable law, all right, title, and
 interest that You own in the copyright of the portion of the Contribution that is actually
-incorporated into the "Rattle and AnTT" plugin, whether directly or in modified form.
+incorporated into the "Ratchet IDE" project, whether directly or in modified form.
 
 Where such assignment is not effective under applicable law, You instead grant the Project
 Owner a perpetual, worldwide, irrevocable, royalty-free, transferable, sublicensable
@@ -159,7 +157,7 @@ respect.
 
 ### 7. Project License
 
-Accepted Contributions may be distributed as part of the "Rattle and AnTT" plugin under the Apache
+Accepted Contributions may be distributed as part of the "Ratchet IDE" project under the Apache
 License 2.0. Because Section 3 assigns copyright in accepted Contributions, or grants the
 fallback license described there where assignment is ineffective, the Project Owner may also
 distribute, sublicense, or relicense accepted Contributions under other open-source or
@@ -193,4 +191,4 @@ remain in effect to the fullest extent permitted by applicable law.
 By submitting a Contribution to this repository, You acknowledge that You have read and
 agree to the terms of this Contributor License Agreement.
 
-*The "Rattle and AnTT" plugin is maintained by Eugene Petrenko, [jonnyzzz.com](https://jonnyzzz.com).*
+*Ratchet IDE is maintained by Eugene Petrenko, [jonnyzzz.com](https://jonnyzzz.com).*

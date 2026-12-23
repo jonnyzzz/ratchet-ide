@@ -19,6 +19,8 @@ permissions:
   contents: read
 
 env:
+  # Where our plugin is developed and released
+  PLUGIN_REPOSITORY: jonnyzzz/ij-rattle
   IDE_BUILD_KEY: ${{ secrets.IDE_BUILD_KEY }}
 
 concurrency:
@@ -37,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v1." --jq '.[].ref')
+          tags=$(gh api --paginate "repos/$PLUGIN_REPOSITORY/git/matching-refs/tags/v1." --jq '.[].ref')
           last=$(sed -nE 's#^refs/tags/v1\.([0-9]+)$#\1#p' <<< "$tags" | sort -n | tail -1)
           [ -n "$last" ] || { echo "::error::There is no release of the plugin"; exit 1; }
           if [ "${{ inputs.release || false }}" = true ] && gh release view "ide-v1.$last" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -61,7 +63,7 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      GH_REPO: jonnyzzz/ij-rattle
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - run: |
@@ -113,13 +115,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          # 21 for our plugin. The IDE's own classes are for 25
+          # The IDE's own classes are for 25. The build has 21 as JAVA_HOME, as it always had
           java-version: |
             25
             21
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          cache-read-only: true
       - run: python3 -m pip install --user --break-system-packages brotli==1.2.0
       - run: ide/build.sh sources
       # The platform's settings are for computers with much more memory. Here, the whole machine went away in the middle of a build,
@@ -292,7 +291,7 @@ jobs:
 
           ## What is new in the plugin
           NOTES
-          gh api -H "Accept: application/vnd.github.raw" "repos/$GH_REPO/contents/RELEASE_NOTES.md?ref=v$VERSION" | tail -n +2 | sed '/^## Good to know/,$d; s/^## /### /' >> notes.md
+          gh api -H "Accept: application/vnd.github.raw" "repos/$PLUGIN_REPOSITORY/contents/RELEASE_NOTES.md?ref=v$VERSION" | tail -n +2 | sed '/^## Good to know/,$d; s/^## /### /' >> notes.md
           gh release create "ide-v$VERSION" release/* --target "$GITHUB_SHA" --title "Ratchet IDE $VERSION (preview)" --notes-file notes.md \
             --draft --prerelease --latest=false
           echo "The draft is ready. Read ide/README.md before you publish it." >> "$GITHUB_STEP_SUMMARY"

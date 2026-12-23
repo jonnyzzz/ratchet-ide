@@ -16,5 +16,5 @@ internal class RatchetIdeUrls : ExternalProductResourceUrls {
     get() = Urls.newFromEncoded("https://ratchet-ide.dev/")
 
   override val bugReportUrl: (String) -> Url
-    get() = { description -> Urls.newFromEncoded("https://github.com/jonnyzzz/ij-rattle/issues/new").addParameters(mapOf("body" to description)) }
+    get() = { description -> Urls.newFromEncoded("https://github.com/jonnyzzz/ratchet-ide/issues/new").addParameters(mapOf("body" to description)) }
 }

@@ -60,7 +60,7 @@ class RatchetIdeProperties(private val home: Path) : ProductProperties() {
       layout.excludeFromModule("intellij.platform.ide.impl", "images/*Banner*.png")
     }
 
-    baseDownloadUrl = "https://github.com/jonnyzzz/ij-rattle/releases/"
+    baseDownloadUrl = "https://github.com/jonnyzzz/ratchet-ide/releases/"
     sbomOptions.creator = "Person: Eugene Petrenko"
     sbomOptions.documentNamespace = "https://ratchet-ide.dev/spdx"
     sbomOptions.license = DistributionLicense(

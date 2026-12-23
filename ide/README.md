@@ -3,7 +3,7 @@
 A free, open-source IDE for Rattle and AnTT, by [jonnyzzz.com](https://jonnyzzz.com), built from the source of the [IntelliJ Platform](https://github.com/JetBrains/intellij-community).
 Unofficial: not affiliated with JetBrains or Anthropic. **It is experimental:** there are [previews](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143), and no full release yet. It has no AI features.
 
-It has our plugin, Bazel, Git, the terminal, an LSP client with its settings, an embedded browser (JCEF), and support for Markdown,
+It has our plugin [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle), Bazel, Git, the terminal, an LSP client with its settings, an embedded browser (JCEF), and support for Markdown,
 JSON, YAML, TOML, XML, properties, EditorConfig and shell scripts. `verify.py` has the exact list.
 
 | System | Downloads |
@@ -14,7 +14,7 @@ JSON, YAML, TOML, XML, properties, EditorConfig and shell scripts. `verify.py` h
 
 ## Build it
 
-You need Git, Python 3 with `brotli`, a JDK 21, and about 60 GB of disk. Bazel comes with the platform.
+You need Git, Python 3 with `brotli`, and about 60 GB of disk. Bazel comes with the platform.
 
 ```shell
 python3 -m pip install brotli
@@ -34,7 +34,7 @@ On macOS, add `-Dintellij.build.skip.build.steps=mac_dmg` if the disk image hang
 
 1. `build.sh sources` gets the commits in `versions.properties`, applies the patches in `patches`, and copies
    `product/`, `images/generated/` and `legal/` into the platform's project as the folder `rattle`.
-2. `build.sh plugins` builds our plugin, and the Bazel plugin from [its source](https://github.com/JetBrains/hirschgarten).
+2. `build.sh plugins` gets the newest release of our plugin from its own repository, and builds the Bazel plugin from [its source](https://github.com/JetBrains/hirschgarten).
    `unpack_bazel_plugin.py` changes its layout to that of a bundled plugin.
 3. `build.sh dist` runs the platform's own build with our product: `RatchetIdeProperties.kt` has the plugins and names, and
    `RatchetPlugin.xml` the core. `licenses.py` and `spdx.py` add the license texts and correct the SPDX files.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes the website in build/website: this folder's files, the plugin's icon and the screenshots that the README has too
+# Makes the website in build/website: this folder's files, the gift cards and PostHog's script
 set -eu
 cd "$(dirname "$0")/.."
 out=build/website
@@ -17,11 +17,11 @@ echo "$posthog_sum  $package" | shasum -a 256 -c - > /dev/null || { rm -f "$pack
 tar -xzOf "$package" package/dist/module.slim.no-external.js | sed '/^\/\/# sourceMappingURL=/d' > "$out/posthog-$posthog.js"
 tar -xzOf "$package" package/LICENSE > "$out/posthog-license.txt"
 grep -q "'./posthog-$posthog.js'" "$out/analytics.js" || { echo "analytics.js imports another version of PostHog's script" >&2; exit 1; }
-cp src/main/resources/META-INF/pluginIcon.svg "$out/icon.svg"
-cp src/main/resources/icons/antt.svg "$out/antt.svg"
+# The icons of the plugin and of its .antt files, as in https://github.com/jonnyzzz/ij-rattle
+cp website/icon.svg website/antt.svg "$out/"
 # For Safari, messengers and bookmarks, which don't take the SVG. They are drawn from it: draw them again if it changes
 cp website/favicon.ico website/apple-touch-icon.png "$out/"
-cp docs/screenshots/*.png "$out/screenshots/"
+cp website/screenshots/*.png "$out/screenshots/"
 
 # The gift cards: gift.html, and a page for each theorem in website/proofs
 [ ! -d website/cards ] || cp -R website/cards "$out/"

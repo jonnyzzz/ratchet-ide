@@ -10,7 +10,7 @@ https://www.jetbrains.com/idea/
 
 It is built from the open source code of the IntelliJ Platform, https://github.com/JetBrains/intellij-community,
 Apache License 2.0. Eugene Petrenko, jonnyzzz.com, has changed it in 2026. Every change to its source is a patch in the folder
-"ide/patches" of https://github.com/jonnyzzz/ij-rattle, and the scripts in "ide" there leave out some of its files.
+"ide/patches" of https://github.com/jonnyzzz/ratchet-ide, and the scripts in "ide" there leave out some of its files.
 Changed in this IDE are:
 
 - META-INF/plugin.xml and META-INF/terminal.xml of the plugin "terminal": without a trained model and a database of commands

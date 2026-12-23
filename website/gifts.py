@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 PROOFS = HERE / "proofs"
 BUILT = HERE.parent / "build" / "website"
 SITE = "https://ratchet-ide.dev/"
-PROJECT = "https://github.com/jonnyzzz/ij-rattle"
+PROJECT = "https://github.com/jonnyzzz/ratchet-ide"
 LIMITS = {"says": 70, "theorem": 32, "plain": 220, "picture": 10, "by": 39}
 PICTURES = {"dolls", "globe", "birds", "mirror", "stockings"}
 

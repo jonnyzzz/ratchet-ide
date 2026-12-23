@@ -8,7 +8,7 @@
 # The licenses of libraries are those in their own repositories or Maven metadata.
 
 # --- Ours
-package | com/jonnyzzz | this repository | Apache 2.0
+package | com/jonnyzzz | this repository, and https://github.com/jonnyzzz/ij-rattle | Apache 2.0
 
 # --- The platform, and its plugins
 package | com/intellij | platform, hirschgarten | Apache 2.0

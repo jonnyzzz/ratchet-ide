@@ -1,0 +1,31 @@
+# Ratchet IDE
+
+An open-source, experimental IDE by [jonnyzzz.com](https://jonnyzzz.com), built from the source of [IntelliJ Community](https://github.com/JetBrains/intellij-community), for macOS, Windows and Linux.
+It has no AI features. Unofficial: not affiliated with JetBrains or Anthropic.
+
+**Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143)**, as is and not signed
+
+> **This repository is being prepared.** The IDE and its website are moving here from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), with their history. Until that is done, the releases and the
+> live website are there. [What is left to do](https://github.com/jonnyzzz/ratchet-ide/issues/1)
+
+## The plugins in it
+
+| Plugin | For | |
+|---|---|---|
+| [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle) | Rattle and its proof language AnTT | Included |
+| [Blood](https://github.com/jonnyzzz/ij-blood) | Blood | [Planned](https://github.com/jonnyzzz/ratchet-ide/issues/2) |
+| [Bazel](https://github.com/JetBrains/hirschgarten), by JetBrains | Bazel projects | Included, built from its source |
+
+For daily work, install the [Rattle and AnTT plugin](https://plugins.jetbrains.com/plugin/37607-rattle-and-antt) in the IDE that you have.
+
+## What is where
+
+- [`ide`](ide/README.md): how the IDE is built, checked and released, and [the decisions about other people's code](ide/LEGAL.md)
+- [`service`](service/README.md): the service for license keys, which isn't deployed yet
+- [`website`](website): the website, with [the theorems on its gift cards](website/proofs/README.md)
+- [docs/development.md](docs/development.md): what to mind when changing any of it
+
+## License
+
+[Apache License 2.0](LICENSE.md). The IDE contains other people's work under their own licenses: see [NOTICE.txt](ide/legal/NOTICE.txt) and [SOURCES.txt](ide/legal/SOURCES.txt).
+[How to contribute](CONTRIBUTING.md).

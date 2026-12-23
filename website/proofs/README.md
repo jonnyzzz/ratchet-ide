@@ -4,7 +4,7 @@ Each file in [`src`](src) is one theorem, and one card on https://ratchet-ide.de
 
 ## Add yours
 
-1. [Open the template](https://github.com/jonnyzzz/ij-rattle/new/main/website/proofs/src) from the button on [the page](https://ratchet-ide.dev/gift.html), or copy [`template.antt`](template.antt).
+1. [Open the template](https://github.com/jonnyzzz/ratchet-ide/new/main/website/proofs/src) from the button on [the page](https://ratchet-ide.dev/gift.html), or copy [`template.antt`](template.antt).
 2. Name the file after the theorem, in `UpperCamelCase`, such as `NextYear.antt`. The card's address comes from it: `gift-next-year.html`.
 3. Fill in the lines at the top:
 
@@ -35,8 +35,8 @@ antt check src
 
 ## How the plugin shows them
 
-The cards promise that one can read the proofs in the IDE, so [`GiftsTest`](../../src/test/kotlin/com/jonnyzzz/rattle/GiftsTest.kt) opens each file with the plugin: it has no errors, and each name leads to where it is from. For
-all names in a new theorem, give it AnTT's library:
+The cards promise that one can read the proofs in the IDE, so [`GiftsTest`](https://github.com/jonnyzzz/ij-rattle/blob/main/src/test/kotlin/com/jonnyzzz/rattle/GiftsTest.kt) in the plugin's repository opens each file with the plugin: it has no errors, and each name leads to where it is from.
+The workflow "Gift proofs" runs it with the theorems from here. To run it yourself, copy `website/proofs` over the same folder of a checkout of [ij-rattle](https://github.com/jonnyzzz/ij-rattle), and there:
 
 ```sh
 ./gradlew test --tests '*GiftsTest*' -PrattleSources=../rattle
@@ -46,6 +46,6 @@ The page has the plugin's colors, from [`colors`](colors). The same test writes 
 
 ## After merging a new one
 
-1. `./gradlew test --tests '*GiftsTest*' -PupdateGifts` writes `colors/<Name>.txt`.
+1. `./gradlew test --tests '*GiftsTest*' -PupdateGifts`, in ij-rattle as above, writes `colors/<Name>.txt`. Copy it back.
 2. `website/build.sh`, then `python3 website/gifts.py --pictures`, which needs Chrome, draws two pictures in `website/cards`. Messengers show `<name>-you.png` with a link to the card, and the page puts the names on `<name>-plain.png`. Until then, the link has the picture of `gift.html`.
 3. Commit both.
