@@ -1,9 +1,9 @@
 # Ratchet IDE
 
-A free, open-source IDE for Rattle and AnTT, by [jonnyzzz.com](https://jonnyzzz.com), built from the source of the [IntelliJ Platform](https://github.com/JetBrains/intellij-community).
-Unofficial: not affiliated with JetBrains or Anthropic. **It is experimental:** there are [previews](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143), and no full release yet. It has no AI features.
+A free, open-source IDE for Rattle, AnTT and Blood, by [jonnyzzz.com](https://jonnyzzz.com), built from the source of the [IntelliJ Platform](https://github.com/JetBrains/intellij-community).
+Unofficial: not affiliated with JetBrains or Anthropic. **It is experimental:** there are [previews](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143), and no full release yet. It has no AI features.
 
-It has our plugin [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle), Bazel, Git, the terminal, an LSP client with its settings, an embedded browser (JCEF), and support for Markdown,
+It has our plugins [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle) and [Blood Language](https://github.com/jonnyzzz/ij-blood) (not in the preview 1.143), Bazel, Git, the terminal, an LSP client with its settings, an embedded browser (JCEF), and support for Markdown,
 JSON, YAML, TOML, XML, properties, EditorConfig and shell scripts. `verify.py` has the exact list.
 
 | System | Downloads |
@@ -32,14 +32,16 @@ On macOS, add `-Dintellij.build.skip.build.steps=mac_dmg` if the disk image hang
 
 ## How it works
 
-1. `build.sh sources` gets the commits in `versions.properties`, applies the patches in `patches`, and copies
+1. `plugins.py` gets the newest release of each plugin in `plugins.txt` from GitHub, and compares its checksum. Any step of `build.sh` starts it if `ide/.work/plugins` is empty.
+   **To add a plugin,** add a line there. Then to `<essential-plugin>` in `RatchetApplicationInfo.xml`, the file types in `RatchetIdeProperties.kt`, and the test in `test/probe`. Read [LEGAL.md](LEGAL.md) first.
+2. `build.sh sources` gets the commits in `versions.properties`, applies the patches in `patches`, and copies
    `product/`, `images/generated/` and `legal/` into the platform's project as the folder `rattle`.
-2. `build.sh plugins` gets the newest release of our plugin from its own repository, and builds the Bazel plugin from [its source](https://github.com/JetBrains/hirschgarten).
+3. `build.sh plugins` unpacks our plugins, and builds the Bazel plugin from [its source](https://github.com/JetBrains/hirschgarten).
    `unpack_bazel_plugin.py` changes its layout to that of a bundled plugin.
-3. `build.sh dist` runs the platform's own build with our product: `RatchetIdeProperties.kt` has the plugins and names, and
+4. `build.sh dist` runs the platform's own build with our product: `RatchetIdeProperties.kt` has the plugins and names, and
    `RatchetPlugin.xml` the core. `licenses.py` and `spdx.py` add the license texts and correct the SPDX files.
 
-**The version** is that of the plugin, such as 1.143. **The build number** for plugins is the platform's, such as `263.9005.84`,
+**The version** is that of the first plugin in `plugins.txt`, such as 1.143. **The build number** for plugins is the platform's, such as `263.9005.84`,
 so that compatibility works as in JetBrains' IDEs. As in Android Studio, the full number has our version at the end:
 `RCH-263.9005.84.1.143`.
 
@@ -47,7 +49,7 @@ so that compatibility works as in JetBrains' IDEs. As in Android Studio, the ful
 
 ## The workflows
 
-- **Ratchet IDE** (`ide.yml`) takes the newest released plugin, builds the IDE for all systems on Linux, then checks and starts each build on its own system.
+- **Ratchet IDE** (`ide.yml`) takes the newest release of each plugin, builds the IDE for all systems on Linux, then checks and starts each build on its own system.
   Its artifacts are encrypted with the secret `IDE_BUILD_KEY`, because the builds may not be passed on yet. To start one yourself,
   build it locally.
 - **IDE platform update** (`ide-update.yml`) looks for a new stable platform once a day, and proposes it in a branch with a full build.
@@ -61,9 +63,9 @@ comes from and what its license is, and only then add it.
 
 Read the open points in [LEGAL.md](LEGAL.md#open-points-for-a-person) first. **They block a release.** Then:
 
-1. Run the workflow **Ratchet IDE** on `main` with **release** on. It puts the file of the newest plugin release, as it is, into the IDE for each system, starts each
-   IDE, and makes a draft of a pre-release, `ide-v<version>`: the plugin, the downloads, their SPDX files, checksums, and the source archives that the
-   GPL and the LGPL ask for. The version is that of the plugin, so release the plugin first. Only people who can write to the repository see a draft.
+1. Run the workflow **Ratchet IDE** on `main` with **release** on. It puts the files of the plugins' newest releases, as they are, into the IDE for each system, starts each
+   IDE, and makes a draft of a pre-release, `ide-v<version>`: the plugins, the downloads, their SPDX files, checksums, and the source archives that the
+   GPL and the LGPL ask for. The version is that of the first plugin, so release that one first. Only people who can write to the repository see a draft.
 2. Try the downloads from the draft, and publish it. Published releases can't be changed.
 
 **Signing:** the downloads aren't signed by a known developer. The Mac app has an ad hoc signature, without which macOS would call it damaged. macOS still says that it can't check the app, and Windows

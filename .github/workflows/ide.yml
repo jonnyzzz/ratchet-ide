@@ -1,6 +1,6 @@
 name: Ratchet IDE
 
-# Builds Ratchet IDE from source for all systems, with the newest released plugin in it, and starts each build on the system that it is for.
+# Builds Ratchet IDE from source for all systems, with the newest release of each of our plugins in it, and starts each build on the system that it is for.
 # Anyone can download the artifacts of a public repository, but what these builds have in them may only be passed on together with
 # the sources, in a release. So the artifacts are encrypted with the secret IDE_BUILD_KEY. Pull requests from forks don't have it.
 # Run by hand on main with "release", it also makes a draft of a release. A person publishes it: see ide/README.md.
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: Make a draft of a pre-release, with the IDE for all systems and the plugin
+        description: Make a draft of a pre-release, with the IDE for all systems and the plugins
         type: boolean
         default: false
 
@@ -19,8 +19,6 @@ permissions:
   contents: read
 
 env:
-  # Where our plugin is developed and released
-  PLUGIN_REPOSITORY: jonnyzzz/ij-rattle
   IDE_BUILD_KEY: ${{ secrets.IDE_BUILD_KEY }}
 
 concurrency:
@@ -28,24 +26,35 @@ concurrency:
   cancel-in-progress: ${{ !inputs.release }}
 
 jobs:
+  # The files of the plugins' releases, as they are. So the IDE has what JetBrains Marketplace has
   version:
-    name: Choose the version
+    name: Get the released plugins
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # The IDE has the version of the plugin in it, which is the newest release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -m unittest discover -s ide/test -p '*_test.py'
+      - shell: bash
+        run: python3 ide/plugins.py plugins | tee -a "$GITHUB_STEP_SUMMARY"
+      # The IDE has the version of the first plugin in plugins.txt
       - id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          tags=$(gh api --paginate "repos/$PLUGIN_REPOSITORY/git/matching-refs/tags/v1." --jq '.[].ref')
-          last=$(sed -nE 's#^refs/tags/v1\.([0-9]+)$#\1#p' <<< "$tags" | sort -n | tail -1)
-          [ -n "$last" ] || { echo "::error::There is no release of the plugin"; exit 1; }
-          if [ "${{ inputs.release || false }}" = true ] && gh release view "ide-v1.$last" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Ratchet IDE 1.$last exists already. Release a new version of the plugin first, or delete the draft"; exit 1
+          version=$(cd ide && python3 -c 'import plugins; print(plugins.version_in("../plugins", plugins.plugins()[0]))')
+          if [ "${{ inputs.release || false }}" = true ] && gh release view "ide-v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Ratchet IDE $version exists already. Release a new version of the first plugin first, or delete the draft"; exit 1
           fi
-          echo "version=1.$last" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugins
+          path: plugins/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   service:
     name: Test the license service
@@ -55,32 +64,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: node --test service/worker.test.mjs
 
-  # The file of the plugin's release, as it is. So the IDE has what JetBrains Marketplace has
-  plugin:
-    name: Get the released plugin
-    needs: version
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: jonnyzzz/ij-rattle
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - run: |
-          gh release download "v$VERSION" --pattern "ij-rattle-$VERSION.zip"
-          want=$(gh api "repos/$GH_REPO/releases/tags/v$VERSION" --jq ".assets[] | select(.name == \"ij-rattle-$VERSION.zip\").digest")
-          [ "$want" = "sha256:$(sha256sum "ij-rattle-$VERSION.zip" | cut -d' ' -f1)" ] || { echo "::error::The file isn't the released one"; exit 1; }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: plugin
-          path: ij-rattle-${{ needs.version.outputs.version }}.zip
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
-
   build:
     name: Build for ${{ matrix.os }}
-    needs: [version, plugin]
+    needs: version
     # The platform's build makes the downloads for all systems on Linux
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -93,7 +79,7 @@ jobs:
           - os: linux
           - os: windows
     env:
-      RATTLE_VERSION: ${{ needs.version.outputs.version }}
+      RATCHET_PLUGINS: ${{ github.workspace }}/plugins
       RATCHET_IDE_WORK: /mnt/ratchet-ide
     steps:
       - name: Make room
@@ -120,6 +106,10 @@ jobs:
             25
             21
       - run: python3 -m pip install --user --break-system-packages brotli==1.2.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugins
+          path: plugins
       - run: ide/build.sh sources
       # The platform's settings are for computers with much more memory. Here, the whole machine went away in the middle of a build,
       # and again with 4 jobs and 3 compilers, which took 15 of 16 GB and all 4 cores
@@ -130,11 +120,6 @@ jobs:
           common --jobs=3 --local_resources=memory=8000 --local_resources=cpu=3
           common --worker_max_multiplex_instances=JvmCompile=2
           RC
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: plugin
-          path: ${{ runner.temp }}/plugin
-      - run: echo "RATTLE_PLUGIN_ZIP=$RUNNER_TEMP/plugin/ij-rattle-$RATTLE_VERSION.zip" >> "$GITHUB_ENV"
       - run: |
           echo $$ | sudo tee /sys/fs/cgroup/ide/cgroup.procs
           ide/build.sh plugins
@@ -258,7 +243,7 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: plugin
+          name: plugins
           path: release
       - run: ide/crypt.sh decrypt release/*.enc
       - name: Get the sources for the GPL and the LGPL
@@ -275,8 +260,15 @@ jobs:
           for file in release/*.sit.spdx.json; do sed 's/-aarch64\.sit/-aarch64.dmg/g' "$file" > "${file%.sit.spdx.json}.dmg.spdx.json"; rm "$file"; done
           cp ide/legal/SOURCES.txt ide/legal/NOTICE.txt release/
           (cd release && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          # Prints a line for each of our plugins: its name and version, and its repository and version for the notes
+          plugins() { (cd ide && python3 -c 'import sys, plugins as p; [print(sys.argv[1] % (x.name, p.version_in("../release", x))) for x in p.plugins()]' "$1"); }
+          repositories() { (cd ide && python3 -c 'import plugins as p; [print(x.repository, p.version_in("../release", x), x.name, sep="\t") for x in p.plugins()]'); }
           cat > notes.md <<NOTES
-          A preview of Ratchet IDE $VERSION, with the plugin Rattle and AnTT $VERSION. Unofficial: not affiliated with JetBrains or Anthropic.
+          A preview of Ratchet IDE $VERSION, with these plugins of ours:
+
+          $(plugins '- %s %s')
+
+          Unofficial: not affiliated with JetBrains or Anthropic.
 
           **This preview is provided as is, without a warranty as far as the law allows.** It is early work and may lose data, so don't rely on it.
           It is free for every use. **By downloading, using or passing it on, you accept the [terms](https://ratchet-ide.dev/terms.html),** also those for Microsoft's files in the builds for Windows.
@@ -287,11 +279,13 @@ jobs:
           - **Which file:** .dmg for a Mac with Apple silicon; .exe or .win.zip for Windows, and .tar.gz for Linux. Those with aarch64 are for ARM.
           - **Sources:** the archives here are those of the parts under the GPL and the LGPL. See SOURCES.txt.
 
-          It is built on the open-source [IntelliJ Community](https://github.com/JetBrains/intellij-community) by JetBrains, for the open-source language [Rattle](https://github.com/anthropics/rattle) by Anthropic.
-
-          ## What is new in the plugin
+          It is built on the open-source [IntelliJ Community](https://github.com/JetBrains/intellij-community) by JetBrains, for the open-source languages
+          [Rattle](https://github.com/anthropics/rattle) by Anthropic and [Blood](https://github.com/anomalyco/blood) by Anomaly.
           NOTES
-          gh api -H "Accept: application/vnd.github.raw" "repos/$PLUGIN_REPOSITORY/contents/RELEASE_NOTES.md?ref=v$VERSION" | tail -n +2 | sed '/^## Good to know/,$d; s/^## /### /' >> notes.md
+          while IFS=$'\t' read -r repository version name; do
+            printf '\n## What is new in %s %s\n\n' "$name" "$version" >> notes.md
+            gh api -H "Accept: application/vnd.github.raw" "repos/$repository/contents/RELEASE_NOTES.md?ref=v$version" | tail -n +2 | sed '/^## Good to know/,$d; s/^## /### /' >> notes.md
+          done < <(repositories)
           gh release create "ide-v$VERSION" release/* --target "$GITHUB_SHA" --title "Ratchet IDE $VERSION (preview)" --notes-file notes.md \
             --draft --prerelease --latest=false
           echo "The draft is ready. Read ide/README.md before you publish it." >> "$GITHUB_STEP_SUMMARY"

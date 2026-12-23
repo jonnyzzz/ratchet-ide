@@ -4,7 +4,7 @@
     smoke.py <the unpacked IDE: "Ratchet IDE.app", or the folder with bin/>
 
 1. It asks the IDE for its bundled plugins, and compares them with the list in verify.py.
-2. It installs a small plugin, test/probe, that uses our plugin on a project: languages, colors, Go to Declaration, Find Usages,
+2. It installs a small plugin, test/probe, that uses our plugins on a project: languages, colors, Go to Declaration, Find Usages,
    documentation, completion and the structure view.
 3. It opens a project with a .rt and an .antt file in the real, visible IDE, waits until its files are indexed, moves the caret in one,
    and looks for errors in the log. It does so twice: with the user's yes to usage statistics, and without an answer. Linux needs a display, such as xvfb-run.
@@ -27,6 +27,7 @@ import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
+from plugins import folder_name, plugins
 from verify import PLUGINS
 
 START_SECONDS = 180
@@ -54,7 +55,7 @@ def compile_probe(ide, temp):
     contents = ide / "Contents" if platform.system() == "Darwin" else ide
     java = contents / ("jbr/Contents/Home/bin" if platform.system() == "Darwin" else "jbr/bin")
     classes, plugin = temp / "classes", temp / "probe.jar"
-    jars = [*(contents / "lib").rglob("*.jar"), *(contents / "plugins/ij-rattle").rglob("*.jar")]
+    jars = [*(contents / "lib").rglob("*.jar"), *(jar for ours in plugins() for jar in (contents / "plugins" / folder_name(ours)).rglob("*.jar"))]
     # In a file, because the list is too long for a command line on Windows
     arguments = temp / "javac.txt"
     arguments.write_text('-cp "' + os.pathsep.join(jar.as_posix() for jar in jars) + '"\n', encoding="utf-8")
@@ -80,17 +81,18 @@ def settings(temp, plugin=None):
 
 
 def probe(program, temp, plugin):
-    """Uses our plugin without a window."""
+    """Uses our plugins without a window."""
     environment = settings(temp, plugin)
     project, results = temp / "probed", temp / "probe.txt"
     for name, text in {"src/main.rt": "fn add(a: u32, b: u32) -> u32 {\n    a\n}\n\nfn main() {\n    let sum = add(1, 2);\n}\n",
-                       "proofs/Main.antt": "-- A comment\npub same : (A : Type) → A → A\nsame A a = a\n"}.items():
+                       "proofs/Main.antt": "-- A comment\npub same : (A : Type) → A → A\nsame A a = a\n",
+                       "blood/main.blood": "/// A comment\nnamespace main\n\nfn add(a: u64, b: u64) -> u64 {\n    a + b\n}\n\nfn main() {\n    let sum = add(1, 2)\n}\n"}.items():
         (project / name).parent.mkdir(parents=True, exist_ok=True)
         (project / name).write_text(text, encoding="utf-8")
     ran = subprocess.run([program, "ratchetProbe", project, results], timeout=START_SECONDS, capture_output=True, text=True, errors="replace",
                          env=environment | {"JAVA_TOOL_OPTIONS": "-Didea.trust.all.projects=true"})
     print(results.read_text(encoding="utf-8") if results.exists() else ran.stdout[-3000:] + ran.stderr[-3000:])
-    if ran.returncode or not results.exists(): return f"The plugin doesn't work in this IDE: {ran.returncode}"
+    if ran.returncode or not results.exists(): return f"A plugin doesn't work in this IDE: {ran.returncode}"
 
 
 class Proxy:
@@ -128,6 +130,7 @@ def visible(program, temp, plugin, allowed):
     project = temp / "project"
     project.mkdir()
     (project / "main.rt").write_text("fn add(a: u32, b: u32) -> u32 {\n    a\n}\n")
+    (project / "main.blood").write_text("namespace main\n\nfn add(a: u64, b: u64) -> u64 {\n    a + b\n}\n")
     (project / "main.antt").write_text("def id : Type -> Type := fun x => x\n")
     # The first run has asked nothing, so the folder is trusted by a property and not by a dialog
     java = "-Didea.trust.all.projects=true " + " ".join(f"-D{kind}.proxyHost=127.0.0.1 -D{kind}.proxyPort={proxy.port}" for kind in ("http", "https"))
@@ -152,7 +155,7 @@ def visible(program, temp, plugin, allowed):
 
     errors = [line for line in text.splitlines() if re.search(r"\b(SEVERE|ERROR) - ", line)]
     if errors: return "Errors in the log:\n" + "\n".join(errors[:40])
-    for name in ("Rattle and AnTT", "Bazel (built by jonnyzzz.com)", "Git"):
+    for name in (*(ours.name for ours in plugins()), "Bazel (built by jonnyzzz.com)", "Git"):
         if not re.search(rf"Loaded bundled plugins:.*\b{re.escape(name)}", text): return f"The plugin {name} isn't loaded"
     if "The probe has used main.rt" not in (temp / "output.txt").read_text(errors="replace"): return "The probe hasn't used a file"
     # Without the first, the proxy wasn't used, and this would check nothing

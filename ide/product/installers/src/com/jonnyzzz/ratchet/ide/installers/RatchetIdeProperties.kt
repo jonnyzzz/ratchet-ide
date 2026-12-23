@@ -87,9 +87,7 @@ class RatchetIdeProperties(private val home: Path) : ProductProperties() {
 
   /** Ours and Bazel's, which `ide/build.sh` has built before. */
   override fun getAdditionalPluginPaths(context: BuildContext): List<Path> =
-    listOf("ij-rattle", "bazel-plugin").map { name ->
-      product.resolve("plugins/$name").also { check(Files.isDirectory(it.resolve("lib"))) { "No plugin in $it" } }
-    }
+    Files.list(product.resolve("plugins")).use { it.sorted().toList() }.onEach { check(Files.isDirectory(it.resolve("lib"))) { "No plugin in $it" } }
 
   /** Into `license`, where the platform puts the third-party licenses: macOS allows no files next to `Info.plist`. */
   override fun copyAdditionalFiles(targetDir: Path, context: BuildContext) {
@@ -101,7 +99,7 @@ class RatchetIdeProperties(private val home: Path) : ProductProperties() {
 
   override fun createMacCustomizer(projectHome: Path): MacDistributionCustomizer = macCustomizer(projectHome) {
     bundleIdentifier = "dev.ratchet-ide"
-    fileAssociations = FileAssociation.from("rt", "antt")
+    fileAssociations = FileAssociation.from("rt", "antt", "blood")
     rootDirectoryName { _, _ -> "Ratchet IDE.app" }
   }
 
@@ -110,7 +108,7 @@ class RatchetIdeProperties(private val home: Path) : ProductProperties() {
   }
 
   override fun createWindowsCustomizer(projectHome: Path): WindowsDistributionCustomizer = windowsCustomizer(projectHome) {
-    fileAssociations = listOf("rt", "antt")
+    fileAssociations = listOf("rt", "antt", "blood")
     associateIpr = false
     fullName { "Ratchet IDE" }
     installDirNameHandler { "Ratchet IDE" }
@@ -149,7 +147,7 @@ private val BUNDLED_PLUGINS = persistentListOf(
   // Version control
   "intellij.vcs.git",
   "intellij.vcs.git.commit.modal",
-  // Files that a Rattle project has
+  // Files that a project in our languages has
   "intellij.editorconfig.plugin",
   "intellij.json",
   "intellij.markdown",

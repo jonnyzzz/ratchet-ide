@@ -7,12 +7,12 @@ files that are about them, so some messages also name changes to the plugin. Num
 
 ## Moving here
 
-**This repository is being prepared. Until the move is done, ij-rattle has the live website, the releases of the IDE, and the branch that deploys the domain.** The steps are in
+**This repository is being prepared. Until the move is done, ij-rattle has the live website and the branch that deploys the domain.** The steps are in
 [the issue about the move](https://github.com/jonnyzzz/ratchet-ide/issues/1). Until then:
 
 - **Don't set a custom domain here,** and don't add a `CNAME` file. That would take ratchet-ide.dev off the live website.
-- **Don't publish a release of the IDE from here.**
-- **A change to the IDE or the website goes into ij-rattle,** and has to be brought here too.
+- **The IDE is built and released here,** with the plugins from their own repositories. Change nothing in the folder `ide` of ij-rattle any more.
+- **A change to the website goes into ij-rattle,** and has to be brought here too.
 
 ## Website
 
@@ -48,7 +48,7 @@ The repository settings that it needs, once:
 1. **Settings | Pages | Source:** GitHub Actions.
 2. **Settings | Environments | github-pages:** allow the branch `website` to deploy. GitHub allows only `main` by default.
 3. **Only when the domain moves here: Settings | Pages | Custom domain:** `ratchet-ide.dev`. A domain can belong to one repository only. Without one, the site is a preview at
-   https://jonnyzzz.com/ratchet-ide/, which the workflow keeps out of search engines, and `analytics.js` counts nothing there. After a change of the domain, deploy again. Then **Enforce HTTPS**, once GitHub
+   https://jonnyzzz.github.io/ratchet-ide/, which the workflow keeps out of search engines, and `analytics.js` counts nothing there. After a change of the domain, deploy again. Then **Enforce HTTPS**, once GitHub
    has the certificate.
 
 And in DNS:
@@ -126,8 +126,8 @@ the links to the payment links, and change section 4 of the terms.
   `RATCHET_IDE_ANALYTICS=0` or `DO_NOT_TRACK=1` forbids them on a computer, whatever the settings say.
 - **Values in `ratchet-ide.properties` are public.** Empty ones turn their feature off, as all are now.
 
-- **The plugins come from their own repositories,** as released there. Today that is only [ij-rattle](https://github.com/jonnyzzz/ij-rattle). [ij-blood](https://github.com/jonnyzzz/ij-blood) is planned:
-  see [the issue](https://github.com/jonnyzzz/ratchet-ide/issues/2).
+- **The plugins come from their own repositories,** as released there. `ide/plugins.txt` lists them, and [the IDE's README](../ide/README.md#how-it-works) says how to add one.
+  What is still open: [the issue](https://github.com/jonnyzzz/ratchet-ide/issues/2).
 
 ## Decisions
 
@@ -135,8 +135,8 @@ the links to the payment links, and change section 4 of the terms.
 - **The IDE bundles the platform's LSP client and its settings**, so that users can connect `antt lsp` themselves. The plugin
   still has no LSP code. (2026-12-22)
 - **GitHub Releases is where the IDE's downloads are**, each with its sources next to it. (2026-12-22)
-- **The IDE has the plugin's version, and the platform's build number**, as Android Studio does. (2026-12-22)
-- **The IDE takes the plugin from its GitHub release** and doesn't build it, so both are the same file. The plugin comes out first, and the IDE after it. (2026-12-23)
+- **The IDE has the version of the Rattle plugin, the first in `plugins.txt`, and the platform's build number**, as Android Studio does. (2026-12-22)
+- **The IDE takes the newest release of each plugin from GitHub** and doesn't build them, so both are the same file. The plugins come out first, and the IDE after them. (2026-12-23)
 - **Learning Rattle in the IDE** is [an epic](https://github.com/jonnyzzz/ij-rattle/issues/5). Copy nothing from the course
   until its author allows it.
 - **The website sends no gift cards.** The giver copies the link and sends it with their own app. German courts count a "tell a friend" email that a company's server sends as the
@@ -148,7 +148,7 @@ the links to the payment links, and change section 4 of the terms.
 
 As of 2026-12-23:
 
-- **The newest preview is [1.143](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143), in ij-rattle:** experimental, not signed, and with the released plugin 1.143 in it.
+- **The newest preview is [1.143](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143):** experimental, not signed, and with only the plugin Rattle and AnTT 1.143 in it. It was built and released in ij-rattle, and these are the same files, so `SOURCES.txt` and the SPDX files name that repository. [The release there](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143) stays, because the live website links to it.
 - **"No AI features" is checked** in the older draft of 1.143, for Linux: no assistant, no model, and nothing registered for AI completion. The Terminal has unused code and icons for Claude Code, Codex and Junie, but the module that lists
   them isn't in intellij-community, so nothing shows. Take them out in the next version, and look again after an update of the platform.
 - **PostHog's setting "Discard client IP data" is on**, and has to stay on, as the privacy policy says.

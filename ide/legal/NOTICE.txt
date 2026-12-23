@@ -76,6 +76,8 @@ releases ask for a subscription for use at work. The terms limit none of the ope
 
 The license of Ratchet IDE's source code, in "LICENSE.txt", covers the parts written for it. It doesn't replace the licenses above.
 
-Rattle and AnTT are open source by Anthropic PBC, https://github.com/anthropics/rattle, Apache License 2.0. Their tools are not included.
+Rattle and AnTT are open source by Anthropic PBC, https://github.com/anthropics/rattle, Apache License 2.0.
+Blood is open source by Anomaly, https://github.com/anomalyco/blood, MIT License.
+The tools and libraries of these languages are not included.
 
 IntelliJ IDEA and JetBrains are trademarks of JetBrains s.r.o. All other trademarks belong to their owners.

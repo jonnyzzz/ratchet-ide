@@ -2,19 +2,18 @@
 # Builds Ratchet IDE from source. See README.md.
 #
 #   ide/build.sh sources         gets the pinned sources and puts our product into them
-#   ide/build.sh plugins         gets our plugin and builds the Bazel plugin
+#   ide/build.sh plugins         unpacks our plugins and builds the Bazel plugin
 #   ide/build.sh dist [-D…]      builds the downloads, with options for the platform's build
 #   ide/build.sh all [-D…]       all of them
 #
 # RATCHET_IDE_WORK is the folder for the sources and the results, ide/.work by default. It needs about 60 GB.
-# RATTLE_VERSION is the version of the IDE and of our plugin in it, such as 1.143. By default it is that of the plugin's newest release.
-# RATTLE_PLUGIN_ZIP is a built plugin to take, of that version. Without it, it is the released one from https://github.com/jonnyzzz/ij-rattle.
+# RATCHET_PLUGINS is the folder with the released files of our plugins, plugins in the folder above by default. If it has none, plugins.py gets the newest ones.
+# The IDE has the version of the first plugin in plugins.txt.
 set -euo pipefail
 # Bazel's Android rules fail if these lead to an SDK without content, as on GitHub's computers after "Make room". We build nothing for Android
 unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT
 
 ide="$(cd "$(dirname "$0")" && pwd)"
-plugin_repository=https://github.com/jonnyzzz/ij-rattle
 work="${RATCHET_IDE_WORK:-$ide/.work}"
 platform="$work/platform"
 bazel_plugin="$work/bazel-plugin"
@@ -23,8 +22,10 @@ overlay="$platform/rattle"
 property() { sed -n "s/^$1=//p" "$ide/versions.properties"; }
 # The build number is the platform's, so that plugins see which platform it is. Our version comes after it, only in the
 # application info, as in Android Studio: RCH-263.9005.84.1.143. See RatchetIdeProperties
-version="${RATTLE_VERSION:-$(curl -fsS -o /dev/null -w '%{redirect_url}' "$plugin_repository/releases/latest" | sed 's#.*/v##')}"
-[[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "RATTLE_VERSION has to be like 1.143, and not $version" >&2; exit 2; }
+released="${RATCHET_PLUGINS:-$work/plugins}"
+compgen -G "$released/*.zip" > /dev/null || python3 "$ide/plugins.py" "$released"
+version="$(cd "$ide" && python3 -c 'import sys, plugins; print(plugins.version_in(sys.argv[1], plugins.plugins()[0]))' "$(cd "$released" && pwd)")"
+[[ "$version" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "The version of the IDE has to be like 1.143, and not $version" >&2; exit 2; }
 
 # Gets one commit of a repository, without its history
 checkout() {
@@ -84,12 +85,8 @@ sources() {
 plugins() {
   rm -rf "$overlay/plugins"
   mkdir -p "$overlay/plugins"
-  local ours="${RATTLE_PLUGIN_ZIP:-}"
-  if [ -z "$ours" ]; then
-    ours="$work/ij-rattle-$version.zip"
-    curl -fsSL --retry 5 -o "$ours" "$plugin_repository/releases/download/v$version/ij-rattle-$version.zip"
-  fi
-  unzip -q "$ours" -d "$overlay/plugins"
+  local plugin
+  for plugin in "$released"/*.zip; do unzip -q "$plugin" -d "$overlay/plugins"; done
   # What the Bazel plugin is compiled against, from the source of the platform
   (cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true again ./bazel.cmd build //rattle/sdk:sdk_deploy.jar)
   cp -f "$platform/out/bazel-bin/rattle/sdk/sdk_deploy.jar" "$bazel_plugin/platform-sdk/sdk.jar"
@@ -116,7 +113,7 @@ dist() {
   (cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true again ./bazel.cmd build //rattle/installers:ratchet_ide)
   python3 "$ide/licenses.py" "$(cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true ./bazel.cmd info output_base)/external" "$overlay/legal"
   (cd "$platform" && RUN_WITHOUT_ULTIMATE_ROOT=true ./bazel.cmd run //rattle/installers:ratchet_ide -- "${flags[@]}")
-  python3 "$ide/spdx.py" "$work/out/artifacts" "$platform"
+  python3 "$ide/spdx.py" "$work/out/artifacts" "$platform" "$released"
   ls -l "$work/out/artifacts"
 }
 
@@ -127,5 +124,5 @@ case "$command" in
   plugins) plugins ;;
   dist) dist "$@" ;;
   all) sources; plugins; dist "$@" ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  *) sed -n '2,11p' "$0"; exit 2 ;;
 esac

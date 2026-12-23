@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Corrects the SPDX files that the platform's build makes. It writes them for JetBrains' own products.
 
-    spdx.py <the folder with the downloads> <the folder of intellij-community>
+    spdx.py <the folder with the downloads> <the folder of intellij-community> <the folder with our plugins' released files>
 
 - It says that each library of JetBrains is under JetBrains' user agreement. Those in OPEN are under Apache 2.0. Another one is an
   error: find out its license first.
 - It names old versions of OpenJDK, CEF and JCEF.
-- It misses the Bazel plugin and its aspect, our plugin, Ghostty's library, and the documentation from MDN.
+- It misses the Bazel plugin and its aspect, our plugins, Ghostty's library, and the documentation from MDN.
 """
 import json
-import os
 import pathlib
 import re
 import sys
+
+from plugins import folder_name, plugins, version_in
 
 # Where the license is written: in the Maven metadata, or in the headers of the published sources
 OPEN = {
@@ -49,7 +50,7 @@ JARS = {
 BUILDS = {"licenseId": "LicenseRef-Ratchet-IDE-Builds", "name": "Terms for the ready-made builds of Ratchet IDE",
           "extractedText": "https://ratchet-ide.dev/terms.html. Each component stays under its own license, which these terms don't limit."}
 MISSING = (
-    ("Rattle and AnTT", "Apache-2.0", "https://github.com/jonnyzzz/ij-rattle", "plugins/ij-rattle", "plugin"),
+    *((plugin.name, plugin.license, f"https://github.com/{plugin.repository}", f"plugins/{folder_name(plugin)}", plugin.id) for plugin in plugins()),
     ("Bazel plugin, hirschgarten", "Apache-2.0", "https://github.com/JetBrains/hirschgarten", "plugins/bazel-plugin, with the patches in ide/patches/bazel-plugin", "bazel"),
     ("intellij-aspect", "Apache-2.0", "https://github.com/JetBrains/intellij-aspect", "intellij.libraries.bazel.aspect.sdk.jar in plugins/bazel-plugin", "aspect"),
     ("libghostty-vt", "MIT", "https://github.com/JetBrains/ghostty", "plugins/terminal/libghostty-vt", "ghostty"),
@@ -62,7 +63,7 @@ MISSING = (
 )
 AGREEMENT = "LicenseRef-JetBrains-User-Agreement"
 
-folder, platform = map(pathlib.Path, sys.argv[1:])
+folder, platform, released = map(pathlib.Path, sys.argv[1:])
 here = pathlib.Path(__file__).parent
 pinned = (here / "versions.properties").read_text()
 sources = (here / "sources.txt").read_text()
@@ -70,7 +71,7 @@ copyleft = (here / "legal/SOURCES.txt").read_text()
 versions = dict(re.findall(r"^([\w.]+)=(.*)$", (platform / "build/dependencies/dependencies.properties").read_text(), re.M))
 bazel_module = (platform.parent / "bazel-plugin/MODULE.bazel").read_text()
 VERSIONS = {
-    "plugin": os.environ.get("RATTLE_VERSION", "1.0"),
+    **{plugin.id: version_in(released, plugin) for plugin in plugins()},
     "bazel": re.search(r"^bazel\.commit=(\w+)", pinned, re.M)[1],
     "aspect": re.search(r'commit = "(\w+)",\s*remote = "https://github.com/JetBrains/intellij-aspect', bazel_module)[1],
     "ghostty": versions["libGhosttyVtVersion"],
@@ -88,7 +89,7 @@ for file in files:
     main = document["packages"][0]
     if main["name"] != archive: sys.exit(f"{file.name}: the first package is {main['name']}")
     main |= {"licenseDeclared": BUILDS["licenseId"], "licenseConcluded": "NOASSERTION",
-             "downloadLocation": f"https://github.com/jonnyzzz/ratchet-ide/releases/download/ide-v{VERSIONS['plugin']}/{archive}"}
+             "downloadLocation": f"https://github.com/jonnyzzz/ratchet-ide/releases/download/ide-v{VERSIONS[plugins()[0].id]}/{archive}"}
     place = {}
     for item in document["files"] + document["packages"]:
         path = item.get("fileName", item.get("name", ""))

@@ -3,17 +3,17 @@
 An open-source, experimental IDE by [jonnyzzz.com](https://jonnyzzz.com), built from the source of [IntelliJ Community](https://github.com/JetBrains/intellij-community), for macOS, Windows and Linux.
 It has no AI features. Unofficial: not affiliated with JetBrains or Anthropic.
 
-**Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ij-rattle/releases/tag/ide-v1.143)**, as is and not signed
+**Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v1.143)**, as is and not signed
 
-> **This repository is being prepared.** The IDE and its website are moving here from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), with their history. Until that is done, the releases and the
-> live website are there. [What is left to do](https://github.com/jonnyzzz/ratchet-ide/issues/1)
+> **This repository is being prepared.** The IDE and its website are moving here from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), with their history. Until that is done, the
+> live website is there. [What is left to do](https://github.com/jonnyzzz/ratchet-ide/issues/1)
 
 ## The plugins in it
 
 | Plugin | For | |
 |---|---|---|
 | [Rattle and AnTT](https://github.com/jonnyzzz/ij-rattle) | Rattle and its proof language AnTT | Included |
-| [Blood](https://github.com/jonnyzzz/ij-blood) | Blood | [Planned](https://github.com/jonnyzzz/ratchet-ide/issues/2) |
+| [Blood Language](https://github.com/jonnyzzz/ij-blood) | Blood | In the next preview |
 | [Bazel](https://github.com/JetBrains/hirschgarten), by JetBrains | Bazel projects | Included, built from its source |
 
 For daily work, install the [Rattle and AnTT plugin](https://plugins.jetbrains.com/plugin/37607-rattle-and-antt) in the IDE that you have.

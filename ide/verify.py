@@ -22,14 +22,16 @@ import re
 import sys
 import zipfile
 
+from plugins import plugins as our_plugins
+
 PLUGINS = set("""
 Git4Idea com.intellij.bookmarks com.intellij.grid com.intellij.modules.compose com.intellij.modules.jcef com.intellij.modules.jna
 com.intellij.modules.json com.intellij.modules.pty4j com.intellij.navbar com.intellij.platform.images com.intellij.platform.serviceView
 com.intellij.platform.tasks com.intellij.platform.testRunner com.intellij.platform.vcs com.intellij.problemsView com.intellij.properties
 com.intellij.recentFiles com.intellij.structuralSearch com.intellij.structureView com.intellij.todo com.intellij.xml com.jetbrains.sh
-com.jonnyzzz.rattle intellij.git.commit.modal intellij.java.aetherDependencyResolver.plugin org.editorconfig.editorconfigjetbrains
+intellij.git.commit.modal intellij.java.aetherDependencyResolver.plugin org.editorconfig.editorconfigjetbrains
 com.intellij.lsp.ui org.intellij.plugins.markdown org.jetbrains.bazel org.jetbrains.plugins.terminal org.jetbrains.plugins.yaml org.toml.lang
-""".split())
+""".split()) | {plugin.id for plugin in our_plugins()}
 
 # What the Bazel plugin may have besides org.jetbrains.bazel. Its build has IntelliJ IDEA Ultimate on its class path
 BAZEL_PACKAGES = ("org/jetbrains/bazel/", "org/jetbrains/bsp/", "com/intellij/bazel/", "com/intellij/aspect/", "com/google/devtools/",

@@ -64,8 +64,8 @@ internal class SubscriptionAction : DumbAwareAction() {
 
 private const val CREDITS =
   "Built on the open-source <a href='https://github.com/JetBrains/intellij-community'>IntelliJ Community</a> by JetBrains. " +
-  "<a href='https://github.com/anthropics/rattle'>Rattle</a> is an open-source language by Anthropic.<br>" +
-  "Ratchet IDE is unofficial, and isn't affiliated with either of them."
+  "<a href='https://github.com/anthropics/rattle'>Rattle</a> is an open-source language by Anthropic, and <a href='https://github.com/anomalyco/blood'>Blood</a> one by Anomaly.<br>" +
+  "Ratchet IDE is unofficial, and isn't affiliated with any of them."
 
 private val WORK: String =
   if (Config.PREVIEW) "Paid work or use in production: free with this preview, later with a subscription"

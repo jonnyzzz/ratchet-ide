@@ -4,9 +4,10 @@
   <name>Ratchet IDE Probe</name>
   <version>1</version>
   <vendor>jonnyzzz.com</vendor>
-  <description>Checks inside a built Ratchet IDE that the plugin Rattle and AnTT works.</description>
+  <description>Checks inside a built Ratchet IDE that our plugins work.</description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.jonnyzzz.rattle</depends>
+  <depends>com.jonnyzzz.blood</depends>
   <extensions defaultExtensionNs="com.intellij">
     <postStartupActivity implementation="Use"/>
     <appStarter id="ratchetProbe" implementation="Probe"/>
