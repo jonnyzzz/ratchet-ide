@@ -142,6 +142,7 @@ the links to the payment links, and change section 4 of the terms.
 - **The website sends no gift cards.** The giver copies the link and sends it with their own app. German courts count a "tell a friend" email that a company's server sends as the
   company's own unasked advertising (BGH, September 12, 2013, I ZR 208/12). So add no form that sends one, no reward for sharing, and no advertising to the text of the share button. (2026-12-23)
 - **"Treat me to a coffee" on the gift cards gives nothing in return** and isn't called a donation (*Spende*), since no tax-privileged organization gets it. A reward for it would make it a sale. (2026-12-23)
+- **The README has the same coffee button**, next to the build's status and as high as it, like the plugin's README. The author asked for it. It buys nothing, and isn't a price for the IDE. (2026-12-23)
 - **The gift cards name "IntelliJ-based IDEs"** and not Android Studio: Google wants a notice next to each use of "Android", which a picture in a messenger can't have. (2026-12-23)
 
 ## Current state
