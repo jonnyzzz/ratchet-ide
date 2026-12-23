@@ -18,6 +18,7 @@ then add it.
 import fnmatch
 import json
 import pathlib
+import plistlib
 import re
 import sys
 import zipfile
@@ -100,6 +101,19 @@ def other_sources(root, is_mac):
     return problems
 
 
+def wrong_numbers(root, is_mac, version):
+    """The places outside the IDE that show its version. They need the number of our release too: patch 0008."""
+    build, found = f"RCH-{version}", {}
+    found["build.txt"] = (root / ("Resources/build.txt" if is_mac else "build.txt")).read_text().strip()
+    if is_mac:
+        found["Info.plist"] = plistlib.loads((root / "Info.plist").read_bytes())["CFBundleVersion"]
+    for launcher in root.glob("bin/ratchet-ide64.exe"):
+        # Windows shows this one in the file's properties
+        numbers = re.search(rb"P\0r\0o\0d\0u\0c\0t\0V\0e\0r\0s\0i\0o\0n\0(?:\0\0)+((?:[0-9.]\0)+)", launcher.read_bytes())
+        found[launcher.name] = "RCH-" + (numbers[1].decode("utf-16-le") if numbers else "?")
+    return {f"the build number in {place} is {number}, and not {build}" for place, number in found.items() if number != build}
+
+
 def main():
     ide = pathlib.Path(sys.argv[1])
     root = ide / "Contents" if (ide / "Contents").is_dir() else ide
@@ -177,6 +191,8 @@ def main():
     info = json.loads((root / ("Resources/product-info.json" if ide != root else "product-info.json")).read_text())
     if info["name"] != "Ratchet IDE": problems.add(f"the name is {info['name']}")
     if re.search(r"jetbrains|intellij|idea", info["productVendor"], re.I): problems.add(f"the vendor is {info['productVendor']}")
+
+    problems |= wrong_numbers(root, ide != root, info["version"])
 
     if problems:
         print("\n".join(sorted(problems)))

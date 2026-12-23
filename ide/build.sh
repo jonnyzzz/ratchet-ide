@@ -21,7 +21,7 @@ overlay="$platform/rattle"
 
 property() { sed -n "s/^$1=//p" "$ide/versions.properties"; }
 # The version is the platform's build number as it is, with our number at the end, as in Android Studio: 263.9005.84.200.
-# The platform's build gets only its own number, so that plugins see which platform it is
+# The platform's build gets only its own number, so that plugins see which platform it is. Patch 0008 puts the whole number where people see it
 released="${RATCHET_PLUGINS:-$work/plugins}"
 compgen -G "$released/*.zip" > /dev/null || python3 "$ide/plugins.py" "$released"
 platform_build="$(property platform.build)"

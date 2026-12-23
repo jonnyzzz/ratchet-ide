@@ -1,0 +1,108 @@
+The version of Ratchet IDE is the platform's build number with the number of our release at its end, such as 263.9005.84.200. The platform's build knows
+one number only, and it also goes into the plugins, which need the platform's own. So build.txt, Info.plist on macOS, and the installer and the launcher on
+Windows had no number of ours, and the installer took two releases for the same platform for one. With this patch, they have the whole number.
+
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/BuildContextImpl.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/BuildContextImpl.kt
+index 5410510d4c..451595b22d 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/BuildContextImpl.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/BuildContextImpl.kt
+@@ -1,4 +1,5 @@
+ // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ @file:Suppress("ReplaceGetOrSet")
+ 
+ package org.jetbrains.intellij.build.impl
+@@ -189,7 +190,7 @@ class BuildContextImpl internal constructor(
+   private val extraExecutablePatterns = AtomicReference<Map<OsFamily, PersistentList<String>>>(java.util.Map.of())
+ 
+   override val fullBuildNumber: String
+-    get() = "${applicationInfo.productCode}-$buildNumber"
++    get() = "${applicationInfo.productCode}-$releaseNumber"
+ 
+   override val systemSelector: String
+     get() = productProperties.getSystemSelector(applicationInfo, buildNumber)
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/SnapshotBuildNumber.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/SnapshotBuildNumber.kt
+index adb327ba49..19ce6f7006 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/SnapshotBuildNumber.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/SnapshotBuildNumber.kt
+@@ -1,7 +1,9 @@
+ // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ package org.jetbrains.intellij.build.impl
+ 
+ import com.intellij.util.text.SemVer
++import org.jetbrains.intellij.build.BuildContext
+ import org.jetbrains.intellij.build.BuildPaths
+ import org.jetbrains.intellij.build.impl.SnapshotBuildNumber.PATH
+ import org.jetbrains.intellij.build.impl.SnapshotBuildNumber.SNAPSHOT_SUFFIX
+@@ -9,6 +11,10 @@ import org.jetbrains.intellij.build.impl.SnapshotBuildNumber.VALUE
+ import java.nio.file.Files
+ import java.nio.file.Path
+ 
++/** The number that people see: the platform's build number with the number of Ratchet IDE's release at its end. Plugins get [BuildContext.buildNumber]. */
++internal val BuildContext.releaseNumber: String
++  get() = System.getProperty("ratchet.version") ?: buildNumber
++
+ object SnapshotBuildNumber {
+   val PATH: Path by lazy {
+     BuildPaths.COMMUNITY_ROOT.communityRoot.resolve("build.txt")
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WinExeInstallerBuilder.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WinExeInstallerBuilder.kt
+index 1a9a37e63e..fe8e3ccc0e 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WinExeInstallerBuilder.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WinExeInstallerBuilder.kt
+@@ -1,4 +1,5 @@
+ // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ package org.jetbrains.intellij.build.impl
+ 
+ import com.intellij.openapi.util.io.NioFiles
+@@ -172,7 +173,7 @@ private fun prepareConfigurationFiles(nsiConfDir: Path, uninstallerFileName: Str
+   val appInfo = context.applicationInfo
+   val uninstallFeedbackPage = if (appInfo.isEAP) null else customizer.getUninstallFeedbackPageUrl(appInfo)
+   val installDirAndShortcutName = customizer.getNameForInstallDirAndDesktopShortcut(context)
+-  val fileVersionNum = amendVersionNumber(context.buildNumber.replace(".SNAPSHOT", ".0"))
++  val fileVersionNum = amendVersionNumber(context.releaseNumber.replace(".SNAPSHOT", ".0"))
+   val productVersionNum = amendVersionNumber(appInfo.majorVersion + '.' + appInfo.minorVersion)
+   val versionString = if (appInfo.isEAP) context.buildNumber else "${appInfo.majorVersion}.${appInfo.minorVersion}"
+ 
+@@ -210,7 +211,7 @@ private fun prepareConfigurationFiles(nsiConfDir: Path, uninstallerFileName: Str
+ 
+     !define MUI_VERSION_MAJOR "$${appInfo.majorVersion}"
+     !define MUI_VERSION_MINOR "$${appInfo.minorVersion}"
+-    !define VER_BUILD $${context.buildNumber}
++    !define VER_BUILD $${context.releaseNumber}
+     !define FILE_VERSION_NUM $${fileVersionNum}
+     !define PRODUCT_VERSION_NUM $${productVersionNum}
+     !define INSTALL_DIR_AND_SHORTCUT_NAME "$${installDirAndShortcutName}"
+diff --git a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WindowsDistributionBuilder.kt b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WindowsDistributionBuilder.kt
+index 6d5507a16d..fe99452b79 100644
+--- a/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WindowsDistributionBuilder.kt
++++ b/platform/build-scripts/src/org/jetbrains/intellij/build/impl/WindowsDistributionBuilder.kt
+@@ -1,4 +1,5 @@
+ // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
++// Changed for Ratchet IDE by jonnyzzz.com, 2026
+ package org.jetbrains.intellij.build.impl
+ 
+ import com.intellij.openapi.util.SystemInfoRt
+@@ -132,10 +133,10 @@ internal class WindowsDistributionBuilder(
+   }
+ 
+   override fun buildArtifacts(osAndArchSpecificDistPath: Path, arch: JvmArchitecture) {
+-    Regex("\\d+").findAll(context.buildNumber).forEach {
++    Regex("\\d+").findAll(context.releaseNumber).forEach {
+       val number = it.value.toIntOrNull() ?: return@forEach
+       require(number <= 65535) {
+-        "${context.buildNumber}: the build number component '$number' cannot exceed 65535"
++        "${context.releaseNumber}: the build number component '$number' cannot exceed 65535"
+       }
+     }
+ 
+@@ -371,7 +372,7 @@ internal class WindowsDistributionBuilder(
+       val appInfo = context.applicationInfo
+       val icoPath = if (context.isLanguageServer) "no-icon" else locateIcoFileForWindowsLauncher(customizer, context).absolutePathString()
+ 
+-      val productVersion = context.buildNumber
++      val productVersion = context.releaseNumber
+         .replace(".SNAPSHOT", ".0")
+         .replace("-SNAPSHOT", ".0")
+         .let { version ->
