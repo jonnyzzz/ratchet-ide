@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 out=build/website
 rm -rf "$out"
 mkdir -p "$out/screenshots"
-cp website/*.html website/*.css website/analytics.js website/gift.js website/gift-link.js website/gift-scenes.js "$out/"
+cp website/*.html website/*.css website/analytics.js website/tabs.js website/gift.js website/gift-link.js website/gift-scenes.js "$out/"
 
 # PostHog's script, from npm and with a fixed checksum. The website has a copy of its own, so that no page runs code from elsewhere.
 # For a new version, change both lines and the import in analytics.js, and look at what it sends: privacy.html has to stay right
@@ -17,11 +17,11 @@ echo "$posthog_sum  $package" | shasum -a 256 -c - > /dev/null || { rm -f "$pack
 tar -xzOf "$package" package/dist/module.slim.no-external.js | sed '/^\/\/# sourceMappingURL=/d' > "$out/posthog-$posthog.js"
 tar -xzOf "$package" package/LICENSE > "$out/posthog-license.txt"
 grep -q "'./posthog-$posthog.js'" "$out/analytics.js" || { echo "analytics.js imports another version of PostHog's script" >&2; exit 1; }
-# The icons of the plugin and of its .antt files, as in https://github.com/jonnyzzz/ij-rattle
-cp website/icon.svg website/antt.svg "$out/"
+# The icons of the plugins and of .antt files, as in https://github.com/jonnyzzz/ij-rattle and https://github.com/jonnyzzz/ij-blood
+cp website/icon.svg website/antt.svg website/blood.svg "$out/"
 # For Safari, messengers and bookmarks, which don't take the SVG. They are drawn from it: draw them again if it changes
 cp website/favicon.ico website/apple-touch-icon.png "$out/"
-cp website/screenshots/*.png "$out/screenshots/"
+cp -R website/screenshots/. "$out/screenshots/"
 
 # The gift cards: gift.html, and a page for each theorem in website/proofs
 [ ! -d website/cards ] || cp -R website/cards "$out/"
@@ -43,6 +43,7 @@ done
 # Cloudflare and browsers keep the styles and the script for hours. A new address for a changed one gets it at once
 sum=$(cksum < "$out/style.css" | cut -d' ' -f1)
 script=$(cksum < "$out/analytics.js" | cut -d' ' -f1)
+tabs=$(cksum < "$out/tabs.js" | cut -d' ' -f1)
 gift_style=$(cksum < "$out/gift.css" | cut -d' ' -f1)
 scenes=$(cksum < "$out/gift-scenes.js" | cut -d' ' -f1)
 links=$(cksum < "$out/gift-link.js" | cut -d' ' -f1)
@@ -50,7 +51,7 @@ sed "s/gift-scenes.js'/gift-scenes.js?$scenes'/; s/gift-link.js'/gift-link.js?$l
 grep -q "gift-scenes.js?$scenes" "$out/gift.js" && grep -q "gift-link.js?$links" "$out/gift.js" || { echo "No import of gift-scenes.js or gift-link.js in gift.js" >&2; exit 1; }
 gift_script=$(cksum < "$out/gift.js" | cut -d' ' -f1)
 for page in "$out"/*.html; do
-  sed "s/\"style.css\"/\"style.css?$sum\"/; s/\"analytics.js\"/\"analytics.js?$script\"/; s/\"gift.css\"/\"gift.css?$gift_style\"/; s/\"gift.js\"/\"gift.js?$gift_script\"/" "$page" > "$out/page.tmp"
+  sed "s/\"style.css\"/\"style.css?$sum\"/; s/\"analytics.js\"/\"analytics.js?$script\"/; s/\"tabs.js\"/\"tabs.js?$tabs\"/; s/\"gift.css\"/\"gift.css?$gift_style\"/; s/\"gift.js\"/\"gift.js?$gift_script\"/" "$page" > "$out/page.tmp"
   mv "$out/page.tmp" "$page"
   grep -q "analytics.js?$script" "$page" || { echo "No link to analytics.js in $page" >&2; exit 1; }
   grep -q "style.css?$sum" "$page" || { echo "No link to style.css in $page" >&2; exit 1; }

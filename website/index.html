@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unofficial Rattle and AnTT support for IntelliJ-based IDEs, by jonnyzzz.com</title>
-<meta name="description" content="A free, open-source plugin that turns IntelliJ IDEA and Android Studio into an IDE for Rattle and AnTT: highlighting, navigation from code to proofs, Find Usages, Rename, completion and documentation.">
+<title>Rattle and Blood in IntelliJ-based IDEs, unofficial, by jonnyzzz.com</title>
+<meta name="description" content="Free, open-source plugins that turn IntelliJ IDEA and Android Studio into an IDE for Rattle, AnTT and Blood. And Ratchet IDE, which has them built in, with no AI inside.">
 <link rel="canonical" href="https://ratchet-ide.dev/">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -13,8 +13,8 @@
 <script type="module" src="analytics.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ratchet-ide.dev/">
-<meta property="og:title" content="Unofficial Rattle and AnTT support for IntelliJ-based IDEs, by jonnyzzz.com">
-<meta property="og:description" content="Read Rattle code next to its proof. A free, unofficial plugin for IntelliJ-based IDEs.">
+<meta property="og:title" content="Rattle and Blood in IntelliJ-based IDEs, unofficial, by jonnyzzz.com">
+<meta property="og:description" content="Two new languages, one IDE. Free, unofficial plugins for Rattle and Blood, and an IDE with no AI inside.">
 <meta property="og:image" content="https://ratchet-ide.dev/screenshots/video.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
@@ -24,26 +24,38 @@
 <header class="bar wrap">
   <a class="brand" href="#top"><img src="icon.svg" alt="" width="28" height="28">by jonnyzzz.com</a>
   <nav aria-label="Page">
-    <a href="#features">Features</a>
-    <a href="#install">Install</a>
+    <a href="#rattle">Rattle</a>
+    <a href="#blood">Blood</a>
     <a href="#pricing">Ratchet IDE</a>
-    <a href="https://github.com/jonnyzzz/ij-rattle">GitHub</a>
+    <a href="#agents">Agents</a>
+    <a href="https://github.com/jonnyzzz/ratchet-ide">GitHub</a>
   </nav>
 </header>
 
 <main id="top">
+<section class="top wrap">
+  <h1>Two new languages, one IDE</h1>
+  <p class="lead">Free plugins make IntelliJ IDEA, Android Studio and other IntelliJ-based IDEs an IDE for <a href="#rattle">Rattle</a> and for <a href="#blood">Blood</a>.
+    <a href="#pricing">Ratchet IDE</a>, our own IntelliJ-based IDE, has both built in. <strong>There is no AI inside, and it is made for people who work with <a href="#agents">agents</a>.</strong></p>
+  <p>For the holidays: <a href="gift.html">give a friend a proof</a>. It is free, and takes a minute.</p>
+  <p class="note">Unofficial community projects. Not affiliated with or endorsed by Anthropic, Anomaly or JetBrains.</p>
+</section>
+
+<nav class="tabs wrap" aria-label="Languages">
+  <a href="#rattle" id="tab-rattle"><img src="icon.svg" alt="" width="36" height="36"><span><strong>Rattle</strong> <small>and its proofs in AnTT</small></span></a>
+  <a href="#blood" id="tab-blood"><img src="blood.svg" alt="" width="36" height="36"><span><strong>Blood</strong> <small>a systems language</small></span></a>
+</nav>
+
+<div class="language rattle" id="rattle">
 <section class="hero wrap">
-  <h1>Read Rattle code next to its proof</h1>
-  <p class="lead">The free <strong>Rattle and AnTT</strong> plugin makes IntelliJ IDEA, Android Studio and other
-    IntelliJ-based IDEs an IDE for <a href="https://github.com/anthropics/rattle">Rattle</a>, a Rust-like,
+  <h2 class="title">Read Rattle code next to its proof</h2>
+  <p class="lead">The free <strong>Rattle and AnTT</strong> plugin is for <a href="https://github.com/anthropics/rattle">Rattle</a>, a Rust-like,
     dependently-typed language, and for AnTT, the language of its contracts and proofs.</p>
   <p class="actions">
     <a class="button" href="#install">Install the plugin</a>
     <a href="https://youtu.be/Q4tq-J0325A">Watch it in 55 seconds</a>
+    <a href="https://github.com/jonnyzzz/ij-rattle">See it on GitHub</a>
   </p>
-  <p class="ide"><strong>We are also building Ratchet IDE,</strong> an IntelliJ-based IDE with no AI inside, for Rattle, AnTT and Blood. <a href="#pricing">See what it is</a>.</p>
-  <p>For the holidays: <a href="gift.html">give a friend a proof</a>. It is free, and takes a minute.</p>
-  <p class="note">An unofficial community plugin. Not affiliated with or endorsed by Anthropic or JetBrains.</p>
 </section>
 
 <section class="editors" aria-label="A Rattle function and its proof">
@@ -195,12 +207,150 @@
   </div>
 </section>
 
+</div>
+
+<div class="language blood" id="blood">
+<section class="hero wrap">
+  <h2 class="title">Blood, with an IDE around it</h2>
+  <p class="lead">a free plugin for <a href="https://blood-lang.org">Blood</a>, the systems language with <mark>typed failures</mark>, <mark>services</mark> and <mark>contracts</mark>.<br>
+    completion, navigation, rename, and <mark>the compiler's errors</mark> next to your code.</p>
+  <p class="actions">
+    <a class="button" href="#blood-install">Install the plugin</a>
+    <a href="https://youtu.be/CSk2-cTvmlk">Watch it in a minute</a>
+    <a href="https://github.com/jonnyzzz/ij-blood">See it on GitHub</a>
+  </p>
+</section>
+
+<section class="editors" aria-label="A function in Blood and its tests">
+  <figure class="pane">
+    <figcaption><img src="blood.svg" alt="" width="18" height="18">cart.blood</figcaption>
+<pre tabindex="0"><code><i class="c">/// The price of all [lines] in cents, after the [discount].</i>
+<i class="c">///</i>
+<i class="c">/// Fails with [[EmptyCart]] if there is nothing to pay.</i>
+<b>pub</b> <b>fn</b> total(customer: <i class="t">str</i>, lines: <i class="t">Vec</i>&lt;<i class="t">Line</i>&gt;, discount: <i class="t">Discount</i>) -&gt; <i class="t">u64</i> <b>fails</b> { <i class="t">EmptyCart</i> } {
+    <b>if</b> lines.is_empty() {
+        <b>fail</b> <i class="t">EmptyCart</i> { customer: customer.clone() }
+    }
+    <b>let</b> sum = 0
+    <b>for</b> line <b>in</b> lines {
+        sum += line.total()
+    }
+    <b>match</b> discount {
+        .<i class="t">None</i> =&gt; sum
+        .<i class="t">Percent</i> { value } =&gt; sum - sum * value / 100
+        .<i class="t">Coupon</i> { cents, .. } =&gt; <b>if</b> cents &gt; sum { 0 } <b>else</b> { sum - cents }
+    }
+}</code></pre>
+  </figure>
+  <figure class="pane">
+    <figcaption><img src="blood.svg" alt="" width="18" height="18">its tests, in the same file</figcaption>
+<pre tabindex="0"><code><b>fn</b> tea() -&gt; <i class="t">Line</i> { <i class="t">Line</i> { name: <i class="s">"Tea"</i>, price: 450, count: 2 } }
+
+<b>test</b> <i class="s">"a discount in percent"</i> {
+    <b>let</b> lines: <i class="t">Vec</i>&lt;<i class="t">Line</i>&gt; = [tea(), <i class="t">Line</i> { name: <i class="s">"Cup"</i>, price: 1100, count: 1 }]
+    <b>assert</b> total(<i class="s">"Ada"</i>, lines, .<i class="t">Percent</i>(10))? == 1800
+}
+
+<b>test</b> <i class="s">"nothing to pay"</i> {
+    <b>let</b> nobody = total(<i class="s">"Ada"</i>, [], .<i class="t">None</i>) <b>catch</b> { <i class="t">EmptyCart</i> { customer } =&gt; customer.len() }
+    <b>assert</b> nobody == 3
+}</code></pre>
+  </figure>
+  <p class="source">From <a href="https://github.com/jonnyzzz/ij-blood/tree/main/docs/screenshots/demo">the plugin's own example</a>, which the screenshots show too.</p>
+</section>
+
+<section class="wrap part" id="blood-features">
+  <h2>What you can do with it</h2>
+
+  <article class="shot">
+    <div>
+      <h3>The compiler's errors</h3>
+      <p>open or save a file, and what Blood's compiler says is in the editor, at the place that it is about.</p>
+    </div>
+    <a href="screenshots/blood/errors.png"><img src="screenshots/blood/errors.png" width="2560" height="1600" loading="lazy" alt="A string underlined in red, with the message: type_mismatch: expected u64, found str"></a>
+  </article>
+
+  <article class="shot">
+    <div>
+      <h3>Completion by type</h3>
+      <p>behind a <code>.</code>, the list has what the value, the type or the namespace has.</p>
+    </div>
+    <a href="screenshots/blood/completion.png"><img src="screenshots/blood/completion.png" width="2560" height="1600" loading="lazy" alt="A list of the fields and the function of the struct Line, behind a dot"></a>
+  </article>
+
+  <article class="shot">
+    <div>
+      <h3>Run it from the gutter</h3>
+      <p>icons run a <code>main</code> function or a test. links in the output lead to the code.</p>
+    </div>
+    <a href="screenshots/blood/run.png"><img src="screenshots/blood/run.png" width="2560" height="1600" loading="lazy" alt="Tests in Blood with green run icons, and the output of one that passed"></a>
+  </article>
+
+  <article class="shot">
+    <div>
+      <h3>The standard library, to read</h3>
+      <p>go to it, complete it, and see its documentation, for the Blood that you have installed.</p>
+    </div>
+    <a href="screenshots/blood/documentation.png"><img src="screenshots/blood/documentation.png" width="2560" height="1600" loading="lazy" alt="A popup with the signature of std.Vec.is_empty"></a>
+  </article>
+
+  <article class="shot">
+    <div>
+      <h3>Usages, Rename and Safe Delete</h3>
+      <p>for variables, functions, types, fields and variants. a function of a trait or a service is renamed with all that implement it.</p>
+    </div>
+    <a href="screenshots/blood/usages.png"><img src="screenshots/blood/usages.png" width="2560" height="1600" loading="lazy" alt="A list of the usages of the function Line.total in two files"></a>
+  </article>
+
+  <article class="shot">
+    <div>
+      <h3>Find your way around</h3>
+      <p>Go to Class, Go to Symbol, the structure view, breadcrumbs, and usage counts next to the code.</p>
+    </div>
+    <a href="screenshots/blood/overview.png"><img src="screenshots/blood/overview.png" width="2560" height="1600" loading="lazy" alt="Blood code with usage counts, next to the project and the structure view"></a>
+  </article>
+
+  <div class="columns">
+    <div>
+      <h3>Also in the editor</h3>
+      <ul>
+        <li>highlighting with color settings, also for code inside of strings, such as <code>"${total(line)}"</code></li>
+        <li>documentation with the signature, the contract and the <code>///</code> comments</li>
+        <li><strong>New | Blood File</strong>, which starts with the namespace</li>
+        <li>indents, closing quotes, bracket matching, folding and comments</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What it doesn't do yet</h3>
+      <ul>
+        <li>it doesn't infer types as the compiler does, so a member may lead to several places or to none.</li>
+        <li>the compiler's errors are those of the saved file. while you type, you see only broken syntax.</li>
+        <li>Blood has no formatter yet, so there is no Reformat Code. there is no Introduce Variable either.</li>
+        <li>the results of tests are text, and not a tree.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap part" id="blood-install">
+  <h2>Install</h2>
+  <p class="actions"><a class="button" href="https://plugins.jetbrains.com/plugin/37676-blood-language">Get it from JetBrains Marketplace</a></p>
+  <ol>
+    <li>in the IDE, open <strong>Settings | Plugins | Marketplace</strong>, and search for <strong>Blood Language</strong>.</li>
+    <li><a href="https://github.com/anomalyco/blood#readme">install Blood</a> for the compiler's errors, the standard library, and to run code.</li>
+  </ol>
+  <p>or download <code>ij-blood-&lt;version&gt;.zip</code> from a <a href="https://github.com/jonnyzzz/ij-blood/releases">release on GitHub</a>, and choose it in <strong>Settings | Plugins | ⚙ | Install Plugin from Disk...</strong></p>
+  <p>it works in any IntelliJ-based IDE of version 2026.2 or later. each build is checked against IntelliJ IDEA 2026.2 and 2026.3, and Android Studio Rabbit 3 (2026.2.3).</p>
+</section>
+</div>
+<script src="tabs.js"></script>
+
 <section class="wrap" id="pricing">
   <h2>We are building an IntelliJ-based IDE with no AI inside</h2>
   <p><a href="https://github.com/jonnyzzz/ratchet-ide"><strong>Ratchet IDE</strong></a> is an IDE of its own for Rattle, AnTT and Blood, for macOS, Windows and Linux. It is
-    built from the source of the open-source <a href="https://github.com/JetBrains/intellij-community">IntelliJ Community</a>, and comes with the Rattle and AnTT plugin, Git
+    built from the source of the open-source <a href="https://github.com/JetBrains/intellij-community">IntelliJ Community</a>, and comes with both plugins, Git
     and Bazel support. It isn't a JetBrains product. <strong>There is no AI inside:</strong> no assistant, no model, no agent. <strong>It is experimental.</strong></p>
-  <p><strong>For daily work, take the <a href="https://plugins.jetbrains.com/plugin/37607-rattle-and-antt">free plugin</a></strong> in the IDE that you have. To see where Ratchet IDE is going, try the preview.</p>
+  <p><strong>For daily work, take the free plugin for <a href="https://plugins.jetbrains.com/plugin/37607-rattle-and-antt">Rattle</a> or <a href="https://plugins.jetbrains.com/plugin/37676-blood-language">Blood</a></strong> in the IDE that you have. To see where Ratchet IDE is going, try the preview.</p>
   <p><a class="button" href="https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v263.9005.84.200">Try the experimental preview</a></p>
   <p>The preview is free, provided as is, and may lose data. It isn't signed, so your system warns before the first start. By using it, you accept
     the <a href="terms.html">terms</a>. You can't buy a subscription yet. These will be the prices.</p>
@@ -245,7 +395,7 @@
           <li><strong>Previews:</strong> free for every use, also at work.</li>
           <li><strong>Personal use, and unpaid learning, teaching and open source:</strong> free.</li>
           <li><strong>The source code:</strong> free for every use, also at work, if you build it yourself.</li>
-          <li><strong>The Rattle and AnTT plugin:</strong> free for everybody, with all of its features.</li>
+          <li><strong>The plugins for Rattle and Blood:</strong> free for everybody, with all of their features.</li>
         </ul>
       </div>
     </details>
@@ -300,23 +450,40 @@
   </div>
 </section>
 
+<section class="agents" id="agents">
+  <div class="wrap">
+    <h2>No AI in the IDE. A real IDE for your AI.</h2>
+    <p class="lead">Ratchet IDE has no AI features, and that is on purpose. If you work with a coding agent, you have already chosen one. What it lacks is an IDE.</p>
+    <div class="columns">
+      <div>
+        <h3>In the IDE: nothing</h3>
+        <p>No assistant, no model, no agent, and nothing that asks you to install one. It is a place to read, check and change code, also the code that an agent wrote.</p>
+      </div>
+      <div>
+        <h3>For your agent: redvig</h3>
+        <p>We make features for agents too, as a product of its own. <a href="https://redvig.dev">redvig</a> gives any coding agent a real IDE: the project's model, typed refactorings, inspections,
+          a debugger and real test runs.</p>
+      </div>
+    </div>
+    <p><a class="button" href="https://redvig.dev">See redvig</a></p>
+  </div>
+</section>
+
 <section class="wrap" id="support">
   <div>
     <h2>Take part</h2>
-    <p>The plugin is open source under the Apache License 2.0.
-      <a href="https://github.com/jonnyzzz/ij-rattle/issues">Report a problem</a> with a small piece of code that shows it, or
-      <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/CONTRIBUTING.md">contribute a change</a>.</p>
+    <p>The plugins and the IDE are open source under the Apache License 2.0. Report a problem with a small piece of code that shows it, or contribute a change:
+      <a href="https://github.com/jonnyzzz/ij-rattle/issues">Rattle and AnTT</a>, <a href="https://github.com/jonnyzzz/ij-blood/issues">Blood</a>, <a href="https://github.com/jonnyzzz/ratchet-ide/issues">Ratchet IDE</a>.</p>
   </div>
 </section>
 </main>
 
 <footer class="wrap">
   <p>© 2026 Eugene Petrenko, <a href="https://jonnyzzz.com">jonnyzzz.com</a>.
-    <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/LICENSE.md">License</a>,
-    <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/EULA.md">EULA</a>,
-    <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/NOTICE.md">notices</a>.
+    Rattle and AnTT: <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/LICENSE.md">license</a>, <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/EULA.md">EULA</a>, <a href="https://github.com/jonnyzzz/ij-rattle/blob/main/NOTICE.md">notices</a>.
+    Blood Language: <a href="https://github.com/jonnyzzz/ij-blood/blob/main/LICENSE.md">license</a>, <a href="https://github.com/jonnyzzz/ij-blood/blob/main/EULA.md">EULA</a>, <a href="https://github.com/jonnyzzz/ij-blood/blob/main/NOTICE.md">notices</a>.
     Ratchet IDE: <a href="terms.html">terms</a>, <a href="privacy.html">privacy policy</a>.</p>
-  <p>The plugin and Ratchet IDE are unofficial. They aren't affiliated with or endorsed by Anthropic or JetBrains. Their product
+  <p>The plugins and Ratchet IDE are unofficial. They aren't affiliated with or endorsed by Anthropic, Anomaly or JetBrains. Their product
     names are used only to say what they work with.</p>
   <p>Screenshots of JetBrains IDEs: Copyright © 2026 JetBrains s.r.o., used with permission. IntelliJ IDEA and the IntelliJ IDEA
     logo are trademarks of <a href="https://www.jetbrains.com">JetBrains s.r.o.</a> Android is a trademark of Google LLC.</p>

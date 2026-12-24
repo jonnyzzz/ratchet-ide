@@ -115,3 +115,53 @@ th, td { border: 1px solid var(--line); padding: .5rem .8rem; text-align: left; 
 .folded details > div { padding-bottom: 1.2rem; }
 .folded li, .folded p { max-width: 46rem; margin-bottom: .4rem; }
 .folded .button { display: inline-block; margin: .8rem 0; }
+
+/* The languages: a tab for each */
+.top { padding-block: clamp(2rem, 6vw, 4.5rem) clamp(2rem, 5vw, 3.2rem); }
+.top h1 { max-width: 18ch; }
+.tabs { display: flex; gap: .5rem; }
+.tabs a { flex: 0 1 17rem; display: flex; align-items: center; gap: .8rem; padding: 1rem 1.4rem; color: var(--text); text-decoration: none; background: var(--band); border-top: 4px solid transparent; border-radius: 10px 10px 0 0; }
+.tabs strong { display: block; font-size: 1.35rem; line-height: 1.2; }
+.tabs small { color: var(--quiet); }
+.tabs a:hover strong { text-decoration: underline; }
+.tabs [aria-selected=true] { border-color: #3592c4; background: light-dark(#fff, #2f3237); }
+.tabs #tab-blood { font-family: "IBM Plex Mono", var(--mono); }
+.tabs #tab-blood[aria-selected=true] { border-color: #e8324c; background: #0a0a0a; color: #fff; }
+.tabs #tab-blood[aria-selected=true] small { color: #a0a0a0; }
+.rattle { border-top: 1px solid var(--line); }
+/* So that a link to a language shows the tabs too */
+.language { scroll-margin-top: 7rem; }
+.language h2.title { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -.03em; max-width: 16ch; }
+
+/* Blood's part looks like blood-lang.org: near black, one typewriter font, and red stamps */
+.blood { color-scheme: dark; --page: #0a0a0a; --band: #141210; --text: #f2f2f2; --quiet: #a0a0a0; --line: #505050; --rattle: #f4475f; background: #0a0a0a; color: #f2f2f2; font-family: "IBM Plex Mono", var(--mono); font-size: 1rem; padding-bottom: clamp(3rem, 7vw, 5rem); }
+.blood h2, .blood h3 { text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+.blood h2 { font-size: 1.5rem; }
+.blood h3 { font-size: 1.15rem; }
+.blood h2.title { font-size: clamp(1.9rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: 0; color: #e8324c; }
+.blood p, .blood li { color: #b4b4b4; }
+.blood .lead { color: #f2f2f2; font-size: 1.1rem; line-height: 1.75; }
+.blood strong { color: #f2f2f2; }
+.blood mark { background: #e8324c; color: #0a0a0a; font-weight: 700; text-transform: uppercase; padding: .05em .3em; border-radius: 1px; white-space: nowrap; }
+.blood code { font-size: 1em; }
+.blood .button { background: #e8324c; color: #0a0a0a; font-weight: 700; border-radius: 2px; }
+.blood .button:hover { background: #f4475f; }
+.blood .shot img { border-radius: 2px; border-color: #2c2c2c; }
+.blood .editors { background: #141210; }
+.blood .pane { border-color: #e8324c; }
+.blood .pane pre { color: #e3e1dd; }
+.blood .pane b { color: #f4475f; }
+.blood .t { color: #a8a195; } .blood .s { color: #d1bc8c; } .blood .c { color: #8a8a8a; }
+.blood .part { padding-top: clamp(3rem, 7vw, 5rem); }
+.blood .columns { margin-top: 4rem; }
+
+.agents { background: var(--band); padding-block: clamp(3rem, 7vw, 5rem); margin-top: clamp(3rem, 7vw, 5rem); }
+.agents .columns { margin-block: 2rem 2.2rem; }
+
+@media (max-width: 60rem) {
+  .tabs a { flex: 1 1 0; padding: .8rem .9rem; gap: .6rem; }
+  .bar nav { flex-wrap: wrap; gap: .2rem 1.1rem; }
+}
+@media (max-width: 30rem) {
+  .tabs small { display: none; }
+}

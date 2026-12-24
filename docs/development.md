@@ -13,8 +13,12 @@ The website of https://ratchet-ide.dev, in `website/`. `website/build.sh` puts i
   workflow refuses commits that aren't in `main`.
 - **Don't have a workflow commit the built site to a branch instead.** A push with `GITHUB_TOKEN` doesn't start a Pages build.
 - **The domain is set in Settings | Pages**, and not in a `CNAME` file, which GitHub ignores when a workflow deploys.
-- **The page repeats what the [README of ij-rattle](https://github.com/jonnyzzz/ij-rattle#readme) says** about features, limits, installing and supported IDEs. Change both together. The icons and the screenshots are copies from there too.
-- **It loads nothing from other sites** and stores nothing in the browser. Its only script, `analytics.js`, counts page views and new gift cards (`gift_card_created`, with the theorem and never the names) with PostHog, without cookies. PostHog's
+- **The page has a tab for each language.** `tabs.js` shows one at a time, and opens the right one for a link such as `#blood-install`. Without JavaScript, both are there, one after the other. The tab for Blood looks like
+  [blood-lang.org](https://blood-lang.org): near black, one typewriter font, red stamps, and sentences that start small. It uses neither their logo nor their font.
+- **Each tab repeats what the README of its plugin says**, [ij-rattle](https://github.com/jonnyzzz/ij-rattle#readme) or [ij-blood](https://github.com/jonnyzzz/ij-blood#readme), about features, limits, installing and supported IDEs. Change both together.
+  The icons and the screenshots are copies from there too, and those of Blood are in `website/screenshots/blood`.
+- **No AI in the IDE, but features for agents:** the section `#agents` leads to [redvig](https://redvig.dev), the author's product for coding agents. The IDE doesn't come with it, so don't say that it does. (2026-12-24)
+- **It loads nothing from other sites** and stores nothing in the browser. Besides the tabs and the gift cards, its only script, `analytics.js`, counts page views and new gift cards (`gift_card_created`, with the theorem and never the names) with PostHog, without cookies. PostHog's
   own script is a copy with a fixed checksum, from `website/build.sh`. The PostHog project needs "Cookieless tracking" on, or it drops these events. Before you send more, change `privacy.html`.
 - **The gift cards are `gift.html`**, and a page for each theorem, such as `gift-next-year.html`. The names are behind the `#`, in the code of `gift-link.js`, which `node --test website/gift-link.test.mjs` tests. The code isn't a secret and proves nothing. `website/gifts.py` makes those from the files in
   `website/proofs/src`, one for each theorem. [Their README](../website/proofs/README.md) says how to add one, and what to do after merging it.

@@ -1,7 +1,7 @@
 # Ratchet IDE
 
 **An IntelliJ-based IDE with no AI inside.** Open source, experimental, by [jonnyzzz.com](https://jonnyzzz.com), and built from the source of [IntelliJ Community](https://github.com/JetBrains/intellij-community), for macOS, Windows and Linux.
-No assistant, no model, no agent, and nothing that asks you to install one. Unofficial: not affiliated with JetBrains or Anthropic.
+No assistant, no model, no agent, and nothing that asks you to install one. Our features for agents are a product of its own, [redvig](https://redvig.dev), which gives any coding agent a real IDE. Unofficial: not affiliated with JetBrains or Anthropic.
 
 **Website: [ratchet-ide.dev](https://ratchet-ide.dev)** · **[Try the preview](https://github.com/jonnyzzz/ratchet-ide/releases/tag/ide-v263.9005.84.200)**, as is and not signed
 
