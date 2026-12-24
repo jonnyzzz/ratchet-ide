@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The picture that messengers show for the website. After a change, draw website/preview.png again, 1200 x 630: see docs/development.md -->
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #f7f9fb; color: #1c2329; font-family: Inter, system-ui, sans-serif; }
+  header { height: 232px; padding: 44px 60px 0; }
+  h1 { font-size: 76px; line-height: 1; letter-spacing: -.035em; }
+  header p { margin-top: 22px; font-size: 32px; color: #55616c; }
+  main { display: grid; grid-template-columns: 1fr 1fr; height: 398px; color: #bcbec4; }
+  section { padding: 36px 0 0 60px; border-top: 8px solid #3592c4; background: #191a1c; overflow: hidden; }
+  h2 { display: flex; align-items: center; gap: 20px; font-size: 56px; line-height: 1; color: #fff; }
+  img { width: 64px; height: 64px; }
+  pre { margin-top: 30px; font: 25px/1.6 "JetBrains Mono", Menlo, monospace; font-variant-ligatures: none; }
+  b { font-weight: 400; color: #cf8e6d; } i { font-style: normal; color: #56a8f5; } u { text-decoration: none; color: #9cc4e4; }
+  .blood { border-color: #e8324c; background: #0a0a0a; color: #e3e1dd; }
+  .blood h2 { font-family: "JetBrains Mono", Menlo, monospace; color: #e8324c; text-transform: uppercase; }
+  .blood b { color: #f4475f; } .blood i { color: #fff; } .blood u { color: #a8a195; }
+</style>
+<header><h1>Two new languages, one IDE</h1><p>IntelliJ-based, with no AI inside. Unofficial, by jonnyzzz.com</p></header>
+<main>
+  <section><h2><img src="../../website/icon.svg" alt="">Rattle</h2>
+<pre><b>fn</b> <i>unary</i>(op: UnOp) -> Instr
+    <b>ensures</b> {
+        (<u>code</u> : List ℕ)
+        → Encodes <u>code</u> result
+    }</pre></section>
+  <section class="blood"><h2><img src="../../website/blood.svg" alt="">Blood</h2>
+<pre><b>pub fn</b> <i>Line.total</i>(line: <u>Line</u>)
+    -> <u>u64</u>
+{
+    line.price * line.count
+}</pre></section>
+</main>

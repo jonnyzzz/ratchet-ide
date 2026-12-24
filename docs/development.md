@@ -17,6 +17,8 @@ The website of https://ratchet-ide.dev, in `website/`. `website/build.sh` puts i
   [blood-lang.org](https://blood-lang.org): near black, one typewriter font, red stamps, and sentences that start small. It uses neither their logo nor their font.
 - **Each tab repeats what the README of its plugin says**, [ij-rattle](https://github.com/jonnyzzz/ij-rattle#readme) or [ij-blood](https://github.com/jonnyzzz/ij-blood#readme), about features, limits, installing and supported IDEs. Change both together.
   The icons and the screenshots are copies from there too, and those of Blood are in `website/screenshots/blood`.
+- **The picture that messengers show for the main page is `website/preview.png`**, a photograph of `docs/images/preview.html` in Chrome at 1200 × 630. Messengers keep the old text and picture for days: give a changed picture a new name.
+  For Telegram, send the address to [@WebpageBot](https://t.me/WebpageBot), which reads the page again for everybody.
 - **No AI in the IDE, but features for agents:** the section `#agents` leads to [redvig](https://redvig.dev), the author's product for coding agents. The IDE doesn't come with it, so don't say that it does. (2026-12-24)
 - **It loads nothing from other sites** and stores nothing in the browser. Besides the tabs and the gift cards, its only script, `analytics.js`, counts page views and new gift cards (`gift_card_created`, with the theorem and never the names) with PostHog, without cookies. PostHog's
   own script is a copy with a fixed checksum, from `website/build.sh`. The PostHog project needs "Cookieless tracking" on, or it drops these events. Before you send more, change `privacy.html`.
