@@ -36,16 +36,16 @@ antt check src
 ## How the plugin shows them
 
 The cards promise that one can read the proofs in the IDE, so [`GiftsTest`](https://github.com/jonnyzzz/ij-rattle/blob/main/src/test/kotlin/com/jonnyzzz/rattle/GiftsTest.kt) in the plugin's repository opens each file with the plugin: it has no errors, and each name leads to where it is from.
-The workflow "Gift proofs" runs it with the theorems from here. To run it yourself, copy `website/proofs` over the same folder of a checkout of [ij-rattle](https://github.com/jonnyzzz/ij-rattle), and there:
+The workflow "Gift proofs" runs it with the theorems from here. To run it yourself, in a checkout of [ij-rattle](https://github.com/jonnyzzz/ij-rattle) next to this one:
 
 ```sh
-./gradlew test --tests '*GiftsTest*' -PrattleSources=../rattle
+./gradlew test --tests '*GiftsTest*' -PgiftProofs=../ratchet-ide/website/proofs -PrattleSources=../rattle
 ```
 
 The page has the plugin's colors, from [`colors`](colors). The same test writes them. Without such a file, the code on the page has no colors.
 
 ## After merging a new one
 
-1. `./gradlew test --tests '*GiftsTest*' -PupdateGifts`, in ij-rattle as above, writes `colors/<Name>.txt`. Copy it back.
+1. The same command with `-PupdateGifts` writes `colors/<Name>.txt`.
 2. `website/build.sh`, then `python3 website/gifts.py --pictures`, which needs Chrome, draws two pictures in `website/cards`. Messengers show `<name>-you.png` with a link to the card, and the page puts the names on `<name>-plain.png`. Until then, the link has the picture of `gift.html`.
 3. Commit both.

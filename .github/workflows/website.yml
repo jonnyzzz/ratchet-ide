@@ -1,7 +1,7 @@
 name: Website
 
 # The website, from the folder website. A push to main only checks that it builds, and one to the branch website deploys it.
-# Until this repository has the domain ratchet-ide.dev, that is a preview, which search engines are asked to leave out.
+# Without the domain ratchet-ide.dev in the settings, that is a preview, which search engines are asked to leave out.
 on:
   push:
     branches: [main, website]

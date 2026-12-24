@@ -2,21 +2,12 @@
 
 For whoever changes this repository, people and coding agents alike. [ide/README.md](../ide/README.md) says how to build the IDE.
 
-The history up to 2026-12-23 is from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), where the IDE and the website began. It has only the commits and
+The history up to 2026-12-23 is from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), where the IDE and the website began. The domain moved here on 2026-12-24, and the copies there are gone. It has only the commits and
 files that are about them, so some messages also name changes to the plugin. Numbers such as jonnyzzz/ij-rattle#6 in them are issues there.
-
-## Moving here
-
-**This repository is being prepared. Until the move is done, ij-rattle has the live website and the branch that deploys the domain.** The steps are in
-[the issue about the move](https://github.com/jonnyzzz/ratchet-ide/issues/1). Until then:
-
-- **Don't set a custom domain here,** and don't add a `CNAME` file. That would take ratchet-ide.dev off the live website.
-- **The IDE is built and released here,** with the plugins from their own repositories. Change nothing in the folder `ide` of ij-rattle any more.
-- **A change to the website goes into ij-rattle,** and has to be brought here too.
 
 ## Website
 
-The website of https://ratchet-ide.dev, in `website/`. **The domain still shows the copy in ij-rattle:** see [Moving here](#moving-here). `website/build.sh` puts it into `build/website`, and fails if a local link leads nowhere. Open `build/website/index.html` to see it.
+The website of https://ratchet-ide.dev, in `website/`. `website/build.sh` puts it into `build/website`, and fails if a local link leads nowhere. Open `build/website/index.html` to see it.
 
 - **Deploy with `git push origin main:website`**, once `main` has the commit. The branch `website` holds no built files, and the
   workflow refuses commits that aren't in `main`.
@@ -47,9 +38,9 @@ The repository settings that it needs, once:
 
 1. **Settings | Pages | Source:** GitHub Actions.
 2. **Settings | Environments | github-pages:** allow the branch `website` to deploy. GitHub allows only `main` by default.
-3. **Only when the domain moves here: Settings | Pages | Custom domain:** `ratchet-ide.dev`. A domain can belong to one repository only. Without one, the site is a preview at
-   https://jonnyzzz.github.io/ratchet-ide/, which the workflow keeps out of search engines, and `analytics.js` counts nothing there. After a change of the domain, deploy again. Then **Enforce HTTPS**, once GitHub
-   has the certificate.
+3. **Settings | Pages | Custom domain:** `ratchet-ide.dev`. A domain can belong to one repository only. Without one, the site is a preview at
+   https://jonnyzzz.github.io/ratchet-ide/, which the workflow keeps out of search engines, and `analytics.js` counts nothing there. After a change of the domain, deploy again. **Enforce HTTPS** stays off while
+   Cloudflare is in front: see below. With GitHub's API, send only `cname`: together with `https_enforced`, it refuses the domain.
 
 And in DNS:
 
@@ -137,7 +128,7 @@ the links to the payment links, and change section 4 of the terms.
 - **GitHub Releases is where the IDE's downloads are**, each with its sources next to it. (2026-12-22)
 - **The IDE's version is the platform's build number, untouched, with our number at the end,** as Android Studio does: 263.9005.84.200. Our number goes on with each release, so a new version of any plugin can lead to a new IDE. (2026-12-23)
 - **The IDE takes the newest release of each plugin from GitHub** and doesn't build them, so both are the same file. The plugins come out first, and the IDE after them. (2026-12-23)
-- **Learning Rattle in the IDE** is [an epic](https://github.com/jonnyzzz/ij-rattle/issues/5). Copy nothing from the course
+- **Learning Rattle in the IDE** is [an epic](https://github.com/jonnyzzz/ratchet-ide/issues/4). Copy nothing from the course
   until its author allows it.
 - **The website sends no gift cards.** The giver copies the link and sends it with their own app. German courts count a "tell a friend" email that a company's server sends as the
   company's own unasked advertising (BGH, September 12, 2013, I ZR 208/12). So add no form that sends one, no reward for sharing, and no advertising to the text of the share button. (2026-12-23)

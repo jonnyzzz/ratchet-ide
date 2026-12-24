@@ -93,9 +93,5 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: |
-          rm -rf ij-rattle/website/proofs
-          mkdir -p ij-rattle/website
-          cp -R ratchet-ide/website/proofs ij-rattle/website/
       - working-directory: ij-rattle
-        run: ./gradlew test --tests '*GiftsTest*' -PrattleSources=../rattle
+        run: ./gradlew test --tests '*GiftsTest*' -PrattleSources=../rattle -PgiftProofs=../ratchet-ide/website/proofs

@@ -7,9 +7,6 @@ No assistant, no model, no agent, and nothing that asks you to install one. Unof
 
 <a href="https://buy.stripe.com/7sYbJ21sDddO25n1AZaZi0b"><img align="right" src="docs/images/coffee.svg" alt="Treat me to a coffee" height="20"></a>[![Ratchet IDE](https://github.com/jonnyzzz/ratchet-ide/actions/workflows/ide.yml/badge.svg?branch=main)](https://github.com/jonnyzzz/ratchet-ide/actions/workflows/ide.yml)
 
-> **This repository is being prepared.** The IDE and its website are moving here from [ij-rattle](https://github.com/jonnyzzz/ij-rattle), with their history. Until that is done, the
-> live website is there. [What is left to do](https://github.com/jonnyzzz/ratchet-ide/issues/1)
-
 ## The plugins in it
 
 | Plugin | For | |
