@@ -95,10 +95,10 @@ def main():
                   "<div style='position:absolute;left:33px;top:236px;color:#fff;font-size:22px;font-weight:700'>Rattle <span style='color:#b18bc6'>and AnTT</span></div>"
                   "<div style='position:absolute;left:33px;top:267px;color:#b9c6d2;font-size:13px;line-height:1.500'>open source, by Anthropic<br><span style='color:#6cb8ea'>github.com/anthropics/rattle</span></div>"
                   f"<div style='position:absolute;left:414px;top:92px;border:3px solid #c4314b;color:#e0465f;font-size:50px;font-weight:700;line-height:1;padding:12px 16px 8px;letter-spacing:2px;transform:rotate(-7deg);{typewriter}'>BLOOD</div>"
-                  f"<div style='position:absolute;left:372px;top:236px;color:#eee6e0;font-size:17px;font-weight:700;{typewriter}'>the other language.</div>"
+                  f"<div style='position:absolute;left:372px;top:236px;color:#eee6e0;font-size:17px;font-weight:700;{typewriter}'>a systems language</div>"
                   f"<div style='position:absolute;left:372px;top:267px;color:#b3a8a2;font-size:13px;line-height:1.500;{typewriter}'>open source, by Anomaly<br><span style='color:#e0465f'>github.com/anomalyco/blood</span></div>"
                   "<div style='position:absolute;left:0;right:0;bottom:0;height:66px;background:#0f161d;border-top:1px solid #3a4a59'></div>"
-                  "<div style='position:absolute;left:32px;right:32px;bottom:13px;color:#b9c6d2;font-size:13px;line-height:1.500'>An unofficial IDE, built on the open-source IntelliJ Community by JetBrains · by jonnyzzz.com<br>"
+                  "<div style='position:absolute;left:32px;right:32px;bottom:13px;color:#b9c6d2;font-size:13px;line-height:1.500'>An unofficial IDE by jonnyzzz.com, built on the open-source IntelliJ Community by JetBrains<br>"
                   "<span style='color:#6cb8ea'>github.com/JetBrains/intellij-community · ratchet-ide.dev</span></div>")
         for scale, suffix in ((1, ""), (2, "@2x")):
             shot(splash, 640, 400, OUT / f"resources/ratchet_ide_logo{suffix}.png", scale)
