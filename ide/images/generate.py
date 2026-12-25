@@ -84,12 +84,22 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         temp = pathlib.Path(temp)
         # Who made what: the platform and the language are the work of others, and open source
-        splash = ("<div style='position:absolute;inset:0;background:#17212b'></div>" + placed(96, "left:44px;top:28px") +
-                  "<div style='position:absolute;left:52px;top:136px;color:#fff;font-size:48px;font-weight:700;letter-spacing:-1.500px'>Ratchet IDE</div>"
-                  "<div style='position:absolute;left:54px;top:202px;color:#b9c6d2;font-size:18px;line-height:1.450'>An unofficial IntelliJ-based IDE for Rattle, AnTT and Blood<br><b style='color:#fff'>No AI inside</b> · by jonnyzzz.com · ratchet-ide.dev</div>"
-                  "<div style='position:absolute;left:54px;right:54px;top:274px;border-top:1px solid #3a4a59;padding-top:14px;color:#b9c6d2;font-size:15px;line-height:1.500'>"
-                  "Built on the open-source IntelliJ Community by JetBrains<br><span style='color:#6cb8ea'>github.com/JetBrains/intellij-community</span><br>"
-                  "Rattle by Anthropic and Blood by Anomaly are open-source languages<br><span style='color:#6cb8ea'>github.com/anthropics/rattle · github.com/anomalyco/blood</span></div>")
+        typewriter = "font-family:Courier New,monospace"
+        splash = ("<div style='position:absolute;inset:0;background:#17212b'></div>"
+                  # Blood's half looks like its tab on the website: near black, a typewriter font, a red stamp
+                  "<div style='position:absolute;inset:0;background:#0d0b0b;clip-path:polygon(376px 0,640px 0,640px 400px,316px 400px)'></div>"
+                  "<svg style='position:absolute;inset:0' width=640 height=400><path d='M376 0 316 400' stroke='#c4314b' stroke-width='3'/></svg>" +
+                  placed(72, "left:24px;top:20px") +
+                  "<div style='position:absolute;left:32px;top:100px;color:#fff;font-size:44px;font-weight:700;letter-spacing:-1.400px'>Ratchet IDE</div>"
+                  "<div style='position:absolute;left:33px;top:160px;color:#b9c6d2;font-size:16px;line-height:1.450'>IntelliJ-based, for two languages<br><b style='color:#fff'>No AI inside</b></div>"
+                  "<div style='position:absolute;left:33px;top:236px;color:#fff;font-size:22px;font-weight:700'>Rattle <span style='color:#b18bc6'>and AnTT</span></div>"
+                  "<div style='position:absolute;left:33px;top:267px;color:#b9c6d2;font-size:13px;line-height:1.500'>open source, by Anthropic<br><span style='color:#6cb8ea'>github.com/anthropics/rattle</span></div>"
+                  f"<div style='position:absolute;left:414px;top:92px;border:3px solid #c4314b;color:#e0465f;font-size:50px;font-weight:700;line-height:1;padding:12px 16px 8px;letter-spacing:2px;transform:rotate(-7deg);{typewriter}'>BLOOD</div>"
+                  f"<div style='position:absolute;left:372px;top:236px;color:#eee6e0;font-size:17px;font-weight:700;{typewriter}'>the other language.</div>"
+                  f"<div style='position:absolute;left:372px;top:267px;color:#b3a8a2;font-size:13px;line-height:1.500;{typewriter}'>open source, by Anomaly<br><span style='color:#e0465f'>github.com/anomalyco/blood</span></div>"
+                  "<div style='position:absolute;left:0;right:0;bottom:0;height:66px;background:#0f161d;border-top:1px solid #3a4a59'></div>"
+                  "<div style='position:absolute;left:32px;right:32px;bottom:13px;color:#b9c6d2;font-size:13px;line-height:1.500'>An unofficial IDE, built on the open-source IntelliJ Community by JetBrains · by jonnyzzz.com<br>"
+                  "<span style='color:#6cb8ea'>github.com/JetBrains/intellij-community · ratchet-ide.dev</span></div>")
         for scale, suffix in ((1, ""), (2, "@2x")):
             shot(splash, 640, 400, OUT / f"resources/ratchet_ide_logo{suffix}.png", scale)
         icon(128, OUT / "linux/product_128.png")
