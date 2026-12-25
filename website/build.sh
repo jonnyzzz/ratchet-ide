@@ -21,6 +21,7 @@ grep -q "'./posthog-$posthog.js'" "$out/analytics.js" || { echo "analytics.js im
 cp website/icon.svg website/antt.svg website/blood.svg "$out/"
 # For Safari, messengers and bookmarks, which don't take the SVG. They are drawn from it: draw them again if it changes
 cp website/favicon.ico website/apple-touch-icon.png "$out/"
+cp ide/images/generated/resources/ratchet_ide_logo@2x.png "$out/screenshots/splash.png"
 # For messengers, drawn from docs/images/preview.html
 cp website/preview.png "$out/"
 cp -R website/screenshots/. "$out/screenshots/"
