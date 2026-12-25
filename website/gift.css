@@ -105,13 +105,15 @@
   .received .card { order: 1; margin-top: 1rem; }
   .received :is(#before > :not(.lead), #after) { order: 2; }
   .opened .meaning { display: block; scroll-margin-bottom: 6rem; margin-top: .8rem; font-size: 1.1rem; line-height: 1.45; }
-  .gift .foot:not([hidden]) { position: fixed; z-index: 1; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .7rem .5rem calc(.7rem + env(safe-area-inset-bottom)); background: #f8fafcf2; box-shadow: 0 -1px 0 #0002; }
+  .gift .foot:not([hidden]) { position: fixed; z-index: 2; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .7rem .5rem calc(.7rem + env(safe-area-inset-bottom)); background: #f8fafcf2; box-shadow: 0 -1px 0 #0002; }
   .gift .foot > * { padding: .75rem clamp(.4rem, 2.2vw, .85rem); font-size: clamp(.8rem, 3.9vw, 1rem); white-space: nowrap; text-decoration: none; }
   .gift .foot > [hidden] { display: none; }
+  /* The bar at the foot has the coffee already */
+  body:has(.foot:not([hidden])) .bar .coffee { display: none; }
   .closed .open, .received #plain { display: none; }
   .card { position: static; width: 100%; max-width: 30rem; }
   .face { min-height: 0; }
-  :is(#before .actions, #after .actions .button, #after .mild) { display: none; }
+  :is(#before .actions, #after .actions .button) { display: none; }
 }
 @media (max-width: 26rem) { .names { grid-template-columns: 1fr; } .choice .small { width: 4.4rem; } .choice label { column-gap: .7rem; } }
 
@@ -198,7 +200,7 @@
 .picture .maker img { width: 64px; height: 64px; }
 .picture .maker a { text-decoration: none; }
 
-.gift .jump { position: fixed; z-index: 1; bottom: 1rem; left: 50%; transform: translateX(-50%); white-space: nowrap; box-shadow: 0 4px 18px #0006; }
+.gift .jump { position: fixed; z-index: 2; bottom: 1rem; left: 50%; transform: translateX(-50%); white-space: nowrap; box-shadow: 0 4px 18px #0006; }
 .gift .jump[hidden] { display: none; }
 /* Below the clock of an iPhone: Safari shows the page behind it */
 #who, #tip { scroll-margin-top: 4rem; }
@@ -209,11 +211,7 @@
 /* Coffee for the author: the one yellow thing on the page */
 .gift .coffee { background: #ffd54a; border-color: #ffd54a; color: #1e1f22; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
 .gift .coffee:hover { background: #ffc61a; border-color: #ffc61a; }
-.gift :is(.coffee, .mild) span { margin-right: .4em; }
-/* On a received card: always there, and quieter than the yellow button */
-.gift .mild { background: #fff4cc; border-color: #d9a800; color: #1e1f22; }
-.gift .mild:hover { background: #ffe999; }
-.gift .mild[hidden] { display: none; }
+.gift .coffee[hidden] { display: none; }
 /* Not the same question twice on one screen */
 .tip.asked :is(.like, .actions) { display: none; }
 .gift .ask { position: fixed; z-index: 3; bottom: 1rem; left: 50%; width: min(32rem, calc(100vw - 2rem)); padding: 1.2rem 1.4rem; border-radius: 14px; background: #1e1f22; color: #fff; box-shadow: 0 8px 32px #0008; transform: translateX(-50%); }

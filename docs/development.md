@@ -17,6 +17,8 @@ The website of https://ratchet-ide.dev, in `website/`. `website/build.sh` puts i
   [blood-lang.org](https://blood-lang.org): near black, one typewriter font, red stamps, and sentences that start small. It uses neither their logo nor their font.
 - **Each tab repeats what the README of its plugin says**, [ij-rattle](https://github.com/jonnyzzz/ij-rattle#readme) or [ij-blood](https://github.com/jonnyzzz/ij-blood#readme), about features, limits, installing and supported IDEs. Change both together.
   The icons and the screenshots are copies from there too, and those of Blood are in `website/screenshots/blood`.
+- **The picture at the top is the real IDE behind its real splash screen.** On a Mac, `docs/images/ide/make.py <Ratchet IDE.app> <ij-rattle> <ij-blood> docs/images/ide/window.png` starts a released IDE and saves its window.
+  Then photograph `docs/images/ide/splash.html` in Chrome at 1280 × 800 and twice the size, as `website/screenshots/ratchet-ide.png`. Do both again when the splash screen changes.
 - **The picture that messengers show for the main page is `website/preview.png`**, a photograph of `docs/images/preview.html` in Chrome at 1200 × 630. Messengers keep the old text and picture for days: give a changed picture a new name.
   For Telegram, send the address to [@WebpageBot](https://t.me/WebpageBot), which reads the page again for everybody.
 - **No AI in the IDE, but features for agents:** the section `#agents` leads to [redvig](https://redvig.dev), the author's product for coding agents. The IDE doesn't come with it, so don't say that it does. (2026-12-24)
@@ -139,6 +141,8 @@ the links to the payment links, and change section 4 of the terms.
 - **The website sends no gift cards.** The giver copies the link and sends it with their own app. German courts count a "tell a friend" email that a company's server sends as the
   company's own unasked advertising (BGH, September 12, 2013, I ZR 208/12). So add no form that sends one, no reward for sharing, and no advertising to the text of the share button. (2026-12-23)
 - **"Treat me to a coffee" on the gift cards gives nothing in return** and isn't called a donation (*Spende*), since no tax-privileged organization gets it. A reward for it would make it a sale. (2026-12-23)
+- **The website asks for funding openly**, as the author wants: a yellow coffee button in the header of the main page and the gift cards, and at the top, and the section `#support` with GitHub Sponsors and an address for companies and investors. Yellow is only for this.
+  The same rules hold: nothing in return, and not called a donation. The plugins still don't ask for money. (2026-12-25)
 - **The README has the same coffee button**, next to the build's status and as high as it, like the plugin's README. The author asked for it. It buys nothing, and isn't a price for the IDE. (2026-12-23)
 - **The gift cards name "IntelliJ-based IDEs"** and not Android Studio: Google wants a notice next to each use of "Android", which a picture in a messenger can't have. (2026-12-23)
 

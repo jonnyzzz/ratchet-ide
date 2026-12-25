@@ -1,0 +1,81 @@
+import com.intellij.notification.Notification;
+import com.intellij.notification.NotificationsManager;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.editor.LogicalPosition;
+import com.intellij.openapi.editor.ScrollType;
+import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
+import com.intellij.openapi.project.DumbService;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.startup.StartupActivity;
+import com.intellij.openapi.vfs.LocalFileSystem;
+import com.intellij.openapi.wm.ToolWindowManager;
+import com.intellij.openapi.wm.WindowManager;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+import javax.swing.JFrame;
+import javax.swing.SwingConstants;
+import javax.swing.Timer;
+
+/** Opens two files side by side, waits, and saves what the window shows. See make.py. */
+public class Shot implements StartupActivity.DumbAware {
+    private static final int WIDTH = 1280, HEIGHT = 800, SCALE = 2;
+
+    @Override
+    public void runActivity(Project project) {
+        String file = System.getenv("SHOT_FILE"), out = System.getenv("SHOT_OUT");
+        if (file == null || out == null) return;
+        int line = Integer.parseInt(System.getenv("SHOT_LINE"));
+        int wait = Integer.parseInt(System.getenv("SHOT_WAIT")) * 1000;
+        DumbService.getInstance(project).runWhenSmart(() -> ApplicationManager.getApplication().invokeLater(() -> {
+            JFrame frame = WindowManager.getInstance().getFrame(project);
+            frame.setExtendedState(JFrame.NORMAL);
+            frame.setSize(WIDTH, HEIGHT);
+            var windows = ToolWindowManager.getInstance(project);
+            for (String id : windows.getToolWindowIds()) windows.getToolWindow(id).hide();
+            // The first file on the left, and the second on the right
+            var manager = FileEditorManagerEx.getInstanceEx(project);
+            open(project, file, line);
+            manager.createSplitter(SwingConstants.VERTICAL, manager.getCurrentWindow());
+            var windowsOfEditors = manager.getWindows();
+            manager.setCurrentWindow(windowsOfEditors[1]);
+            open(project, System.getenv("SHOT_SECOND"), Integer.parseInt(System.getenv("SHOT_SECOND_LINE")));
+            windowsOfEditors[1].closeFile(LocalFileSystem.getInstance().refreshAndFindFileByPath(file));
+            Timer timer = new Timer(wait, event -> {
+                for (var shown : NotificationsManager.getNotificationsManager().getNotificationsOfType(Notification.class, project)) shown.expire();
+                for (var shown : NotificationsManager.getNotificationsManager().getNotificationsOfType(Notification.class, null)) shown.expire();
+                // The balloons fade out
+                Timer last = new Timer(2000, later -> save(frame, new File(out)));
+                last.setRepeats(false);
+                last.start();
+            });
+            timer.setRepeats(false);
+            timer.start();
+        }));
+    }
+
+    private static void open(Project project, String file, int line) {
+        var target = LocalFileSystem.getInstance().refreshAndFindFileByPath(file);
+        var editor = FileEditorManager.getInstance(project).openTextEditor(new OpenFileDescriptor(project, target, line - 1, 0), true);
+        editor.getScrollingModel().scrollTo(new LogicalPosition(line - 1, 0), ScrollType.CENTER);
+    }
+
+    private static void save(JFrame frame, File out) {
+        try {
+            var content = frame.getRootPane();
+            var image = new BufferedImage(content.getWidth() * SCALE, content.getHeight() * SCALE, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            graphics.scale(SCALE, SCALE);
+            graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            content.paint(graphics);
+            graphics.dispose();
+            ImageIO.write(image, "png", out);
+        } catch (Exception problem) {
+            throw new RuntimeException(problem);
+        }
+    }
+}
